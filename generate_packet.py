@@ -8,6 +8,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib
 import re
 import sys
 from pathlib import Path
@@ -17,16 +18,46 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from bphs_houses.twelfth_house_bphs import evaluate_twelfth_house
+if not (ROOT_DIR / "core" / "vedic_toolkit").exists():
+    sys.stderr.write(
+        "ERROR: `core/vedic_toolkit` is missing. Run `bash setup_core_os.sh` first.\n"
+    )
+    sys.exit(1)
+
 from core.chart_packet import build_chart_packet, save_chart_packet
 from core.dasha_engine import run_dashas
 from core.vedic_toolkit import analysis
-from plugins import kp_system, medical_astro, numerology, pdf_exporter, prashna, svg_renderer
+from plugins import kp_system, medical_astro, numerology, pdf_exporter, prashna, svg_renderer, transit_gochara
 
 
 def _slugify(value: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_-]+", "_", value.strip().lower()).strip("_")
     return cleaned or "client"
+
+
+def _collect_bphs_houses(packet: Dict[str, Any]) -> Dict[str, Any]:
+    """Auto-discover and run available BPHS house evaluators."""
+    mapping = {
+        "H1": ("bphs_houses.first_house_bphs", ("evaluate_first_house", "evaluate")),
+        "H6": ("bphs_houses.sixth_house_bphs", ("evaluate_sixth_house", "evaluate")),
+        "H8": ("bphs_houses.eighth_house_bphs", ("evaluate_eighth_house", "evaluate")),
+        "H10": ("bphs_houses.tenth_house_bphs", ("evaluate_tenth_house", "evaluate")),
+        "H12": ("bphs_houses.twelfth_house_bphs", ("evaluate_twelfth_house", "evaluate")),
+    }
+    results: Dict[str, Any] = {}
+    for key, (mod_name, fn_names) in mapping.items():
+        try:
+            mod = importlib.import_module(mod_name)
+            for fn_name in fn_names:
+                fn = getattr(mod, fn_name, None)
+                if callable(fn):
+                    res = fn(packet)
+                    if isinstance(res, dict) and res.get("status") == "ok":
+                        results[key] = res
+                    break
+        except Exception:
+            continue
+    return results
 
 
 def main() -> None:
@@ -40,6 +71,8 @@ def main() -> None:
     parser.add_argument("--lon", type=float, required=True, help="Longitude in decimal degrees (+E)")
     parser.add_argument("--out", default="", help="Optional custom output JSON path")
     parser.add_argument("--pdf", action="store_true", help="Also generate multi-page A4 client consultation PDF")
+    parser.add_argument("--prashna-house", type=int, default=0, help="Optional Prashna query house (1..12)")
+    parser.add_argument("--prashna-text", default="", help="Optional Prashna question text")
     args = parser.parse_args()
 
     birth_payload: Dict[str, Any] = {
@@ -53,18 +86,23 @@ def main() -> None:
     raw_chart = analysis.chart(birth_payload)
     packet = build_chart_packet(raw_chart, birth_meta=birth_meta)
 
+    if 1 <= args.prashna_house <= 12:
+        packet["extra"]["prashna_query"] = {
+            "query_house": args.prashna_house,
+            "query_text": args.prashna_text,
+        }
+
     # Plugins (Zero duplicate ephemeris)
     packet["plugins"]["kp"] = kp_system.run(packet)
     packet["plugins"]["numerology"] = numerology.run(packet)
     packet["plugins"]["medical"] = medical_astro.run(packet)
     packet["plugins"]["prashna"] = prashna.run(packet)
+    packet["plugins"]["gochara"] = transit_gochara.run(packet)
     packet["plugins"]["svg"] = svg_renderer.run(packet)
 
     # Deterministic Dashas & BPHS Houses
     packet["dasha"] = run_dashas(packet)
-    packet["extra"]["bphs_houses"] = {
-        "H12": evaluate_twelfth_house(packet),
-    }
+    packet["extra"]["bphs_houses"] = _collect_bphs_houses(packet)
 
     slug = _slugify(args.name)
     out_file = Path(args.out) if args.out else (ROOT_DIR / "packets" / f"{slug}_packet.json")
@@ -86,6 +124,7 @@ def main() -> None:
     md_lord = (v_act.get("mahadasha") or {}).get("lord", "N/A")
     ad_lord = (v_act.get("antardasha") or {}).get("lord", "N/A")
     shoola_sign = ((packet.get("dasha", {}).get("shoola") or {}).get("active") or {}).get("sign", "N/A")
+    g_alerts = packet["plugins"]["gochara"].get("alerts") or ["None"]
 
     print("\n============================================================")
     print(f" ARDHNARISHWAR ASTROMEDICAL PACKET :: {args.name}")
@@ -97,8 +136,21 @@ def main() -> None:
     print(f" Atmakaraka (AK) : {ak} | Karakamsa (D9): {karakamsa}")
     print(f" KP Lagna SubLord: {kp_sub}")
     print(f" Active Dasha    : Vimshottari {md_lord}/{ad_lord} | Shoola: {shoola_sign}")
-    print(f" Numerology      : Mulank={num.get('psychic_number')} | Bhagyank={num.get('destiny_number')} | Name={num.get('chaldean_name', {}).get('compound')}/{num.get('chaldean_name', {}).get('root')}")
-    print(f" Medical Profile : Prakriti={med.get('prakriti_dosha', {}).get('dominant')} | Ayu={med.get('ayu_estimates', {}).get('amsa_ayu_years')}/{med.get('ayu_estimates', {}).get('pinda_ayu_years')} yrs")
+    print(f" Gochara Alerts  : {'; '.join(g_alerts)}")
+    print(
+        f" Numerology      : Mulank={num.get('psychic_number')} | Bhagyank={num.get('destiny_number')} | "
+        f"Name={num.get('chaldean_name', {}).get('compound')}/{num.get('chaldean_name', {}).get('root')}"
+    )
+    print(
+        f" Medical Profile : Prakriti={med.get('prakriti_dosha', {}).get('dominant')} | "
+        f"Ayu={med.get('ayu_estimates', {}).get('amsa_ayu_years')}/{med.get('ayu_estimates', {}).get('pinda_ayu_years')} yrs"
+    )
+    pr_res = packet["plugins"].get("prashna") or {}
+    if pr_res.get("status") == "ok":
+        print(
+            f" Prashna ({pr_res.get('query_house')}H) : Verdict={pr_res.get('verdict')} | "
+            f"KP Sub={pr_res.get('kp_query_cusp_sub_lord')} | {(pr_res.get('tajika_analysis') or {}).get('yoga', '')}"
+        )
     print("------------------------------------------------------------")
     print(packet["plugins"]["svg"].get("ascii_north_indian", ""))
     print("============================================================\n")
