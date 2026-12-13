@@ -28,3 +28,7 @@ python -m unittest discover -s tests -v
 ## License & Attribution
 
 Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full terms and upstream credits (`@chethandvg`, `@atolat`, `@pandaypr`, and Swiss Ephemeris).
+
+## Extended Diagnostics (`v1.4.0`)
+- **Jaimini Extended (`core/jaimini_extended.py`)**: 12 House Arudha Padas (`A1–A12` with 1st/7th exception rules, highlighting `A6` Roga Pada & `A8` Mrityu Pada), Solar Upagrahas (`Dhuma`, `Vyatipata`, `Parivesha`, `Indrachapa`, `Upaketu`), and Jaimini Narayana Dasha.
+- **Tajaka Varshaphal (`plugins/varshaphal.py`)**: Exact annual solar return via Swiss Ephemeris, Muntha progression, Varshesha (Year Lord), Punya & Roga Sahams, and Mudda Dasha (`--varshaphal-year`).

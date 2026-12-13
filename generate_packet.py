@@ -26,7 +26,9 @@ if not (ROOT_DIR / "core" / "vedic_toolkit").exists():
 
 from core.chart_packet import build_chart_packet, save_chart_packet
 from core.dasha_engine import run_dashas
+from core import jaimini_extended
 from core.vedic_toolkit import analysis
+from plugins import varshaphal
 from plugins import compatibility, kp_system, medical_astro, muhurta, numerology, pdf_exporter, prashna, remedy_engine, svg_renderer, transit_gochara
 
 
@@ -78,6 +80,7 @@ def main() -> None:
     parser.add_argument("--pdf", action="store_true", help="Also generate multi-page A4 client consultation PDF")
     parser.add_argument("--prashna-house", type=int, default=0, help="Optional Prashna query house (1..12)")
     parser.add_argument("--prashna-text", default="", help="Optional Prashna question text")
+    parser.add_argument("--varshaphal-year", type=int, default=None, help="Target year for Tajaka Varshaphal solar return")
     parser.add_argument("--muhurta-dt", default="", help="Target ISO datetime for Muhurta screening")
     parser.add_argument("--partner-name", default="Partner", help="Partner name for Ashtakoota matching")
     parser.add_argument("--partner-dt", default="", help="Partner ISO birth datetime for 36-point matching")
@@ -105,6 +108,7 @@ def main() -> None:
 
     # Deterministic Dashas & BPHS Houses first so remedies/PDF see full context
     packet["dasha"] = run_dashas(packet)
+    packet["plugins"]["jaimini_extended"] = jaimini_extended.run(packet)
     packet["extra"]["bphs_houses"] = _collect_bphs_houses(packet)
 
     # Plugins (Zero duplicate ephemeris)
@@ -122,6 +126,9 @@ def main() -> None:
             "timezone": args.tz,
         }
     packet["plugins"]["muhurta"] = muhurta.run(packet)
+    if args.varshaphal_year is not None:
+        packet["extra"]["varshaphal_query"] = {"target_year": args.varshaphal_year}
+    packet["plugins"]["varshaphal"] = varshaphal.run(packet)
 
     if args.partner_dt:
         p_tz = args.partner_tz or args.tz

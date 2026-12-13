@@ -41,6 +41,197 @@ class AstroPDF(FPDF):
 
 
 def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path:
+    # ==================== PAGE 4 ADD-ONS: MUHURTA & COMPATIBILITY ====================
+    muhurta_data = plugins.get("muhurta") or {}
+    compat_data = plugins.get("compatibility") or {}
+
+    if muhurta_data.get("status") == "ok" or compat_data.get("status") == "ok":
+        if pdf.get_y() > 220:
+            pdf.add_page()
+        else:
+            pdf.ln(4)
+
+    if muhurta_data.get("status") == "ok":
+        pdf.section_title("8. Muhurta & Daily Panchanga Screening")
+        pdf.set_font("Helvetica", "", 9)
+        windows = muhurta_data.get("windows") or {}
+        rk = windows.get("rahu_kalam") or ""
+        ab = windows.get("abhijit_muhurta") or ""
+        rk_str = f"{rk.get('start', '')} - {rk.get('end', '')}" if isinstance(rk, dict) else str(rk)
+        ab_str = f"{ab.get('start', '')} - {ab.get('end', '')}" if isinstance(ab, dict) else str(ab)
+        tb = muhurta_data.get("tara_bala") or {}
+        cb = muhurta_data.get("chandra_bala") or {}
+
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Target Window: {muhurta_data.get('query_datetime') or muhurta_data.get('muhurta_datetime', 'N/A')}  |  "
+                f"Overall Rating: {muhurta_data.get('verdict') or muhurta_data.get('overall_rating', 'N/A')}"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.5,
+            _safe(f"Rahu Kalam: {rk_str}  |  Abhijit Muhurta: {ab_str}"),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Tara Bala: {tb.get('tara_name') or tb.get('name') or tb.get('tara', 'N/A')} ({tb.get('favorable', '')})  |  "
+                f"Chandra Bala: House {cb.get('house_from_natal_moon') or cb.get('house', 'N/A')} ({cb.get('favorable', '')})"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.ln(3)
+
+    if compat_data.get("status") == "ok":
+        pdf.section_title(f"9. Ashtakoota Guna Milan (36-Point) & Kuja Dosha :: vs {compat_data.get('partner_name', 'Partner')}")
+        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.cell(
+            0, 6,
+            _safe(f"Total Score: {compat_data.get('total_score', 0)} / 36.0   |   Verdict: {compat_data.get('verdict', '')}"),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        kootas = compat_data.get("kootas") or {}
+        nadi = kootas.get("nadi") or {}
+        bhakoot = kootas.get("bhakoot") or {}
+        kuja = compat_data.get("kuja_dosha") or {}
+        k_p1 = kuja.get("primary") or {}
+        k_p2 = kuja.get("partner") or {}
+
+        pdf.set_font("Helvetica", "", 8.5)
+        pdf.cell(
+            0, 5.2,
+            _safe(
+                f"Nadi: {nadi.get('score', 0)}/8 ({nadi.get('primary_nadi', '')} vs {nadi.get('partner_nadi', '')}, "
+                f"Dosha={nadi.get('dosha')}, Cancelled={nadi.get('cancelled')})  |  "
+                f"Bhakoot: {bhakoot.get('score', 0)}/7 (Dosha={bhakoot.get('dosha')}, Cancelled={bhakoot.get('cancelled')})"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.2,
+            _safe(
+                f"Kuja (Manglik) Dosha: Primary={k_p1.get('severity', 'N/A')} | "
+                f"Partner={k_p2.get('severity', 'N/A')} | Balanced={kuja.get('balanced', False)}"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.ln(2)
+
+    # ==================== PAGE 5: JAIMINI EXTENDED & TAJAKA VARSHAPHAL ====================
+    jaimini_data = plugins.get("jaimini_extended") or {}
+    varsha_data = plugins.get("varshaphal") or {}
+
+    if jaimini_data.get("status") == "ok" or varsha_data.get("status") == "ok":
+        pdf.add_page()
+
+    if jaimini_data.get("status") == "ok":
+        pdf.section_title("10. Jaimini Arudha Padas, Solar Upagrahas & Narayana Dasha")
+        arudhas = jaimini_data.get("arudha_padas") or {}
+        al = arudhas.get("arudha_lagna") or {}
+        a6 = arudhas.get("roga_pada_a6") or {}
+        a8 = arudhas.get("mrityu_pada_a8") or {}
+        a12 = arudhas.get("upapada_a12") or {}
+
+        pdf.set_font("Helvetica", "", 9)
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"AL (A1): {al.get('sign', 'N/A')} ({al.get('placed_in_d1_house', '')}H)  |  "
+                f"Roga Pada (A6): {a6.get('sign', 'N/A')} ({a6.get('placed_in_d1_house', '')}H)"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Mrityu Pada (A8): {a8.get('sign', 'N/A')} ({a8.get('placed_in_d1_house', '')}H)  |  "
+                f"Upapada (A12): {a12.get('sign', 'N/A')} ({a12.get('placed_in_d1_house', '')}H)"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+
+        nd = jaimini_data.get("narayana_dasha") or {}
+        nd_act = nd.get("active") or {}
+        if nd_act:
+            pdf.cell(
+                0, 5.5,
+                _safe(
+                    f"Active Narayana Dasha: {nd_act.get('sign', 'N/A')} "
+                    f"({nd_act.get('start', '')} to {nd_act.get('end', '')})"
+                ),
+                new_x="LMARGIN", new_y="NEXT",
+            )
+
+        upas = jaimini_data.get("solar_upagrahas") or {}
+        if upas:
+            upa_tokens = [
+                f"{u_name}: {u_val.get('sign', '')} ({u_val.get('d1_house', '')}H)"
+                for u_name, u_val in upas.items()
+            ]
+            pdf.set_font("Helvetica", "", 8.5)
+            pdf.cell(
+                0, 5.2,
+                _safe("Solar Upagrahas: " + " | ".join(upa_tokens)),
+                new_x="LMARGIN", new_y="NEXT",
+            )
+        pdf.ln(3)
+
+    if varsha_data.get("status") == "ok":
+        yr = varsha_data.get("target_year", "")
+        pdf.section_title(f"11. Tajaka Varshaphal (Annual Solar Return :: {yr})")
+        v_lagna = varsha_data.get("varsha_lagna") or {}
+        muntha = varsha_data.get("muntha") or {}
+        sahams = varsha_data.get("sahams") or {}
+        punya = sahams.get("punya_saham") or {}
+        roga = sahams.get("roga_saham") or {}
+
+        pdf.set_font("Helvetica", "", 9)
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Solar Return: {varsha_data.get('solar_return_datetime', 'N/A')}  |  "
+                f"Varsha Lagna: {v_lagna.get('sign', 'N/A')}"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Varshesha (Year Lord): {varsha_data.get('varshesha_year_lord', 'N/A')}  |  "
+                f"Muntha: {muntha.get('sign', 'N/A')} ({muntha.get('placed_in_varsha_house', '')}H)"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.cell(
+            0, 5.5,
+            _safe(
+                f"Punya Saham: {punya.get('sign', 'N/A')} {punya.get('degree_in_sign', 0)} deg  |  "
+                f"Roga Saham: {roga.get('sign', 'N/A')} {roga.get('degree_in_sign', 0)} deg"
+            ),
+            new_x="LMARGIN", new_y="NEXT",
+        )
+        pdf.ln(2)
+
+        mudda = varsha_data.get("mudda_dasha") or []
+        if mudda:
+            m_headers = [("Lord", 38), ("Days", 28), ("Start Date", 62), ("End Date", 62)]
+            pdf.set_font("Helvetica", "B", 8.5)
+            pdf.set_fill_color(226, 232, 240)
+            for label, w in m_headers:
+                pdf.cell(w, 6, _safe(label), border=1, fill=True, align="C")
+            pdf.ln()
+
+            pdf.set_font("Helvetica", "", 8.5)
+            for row in mudda:
+                pdf.cell(38, 5.2, _safe(str(row.get("lord", ""))), border=1)
+                pdf.cell(28, 5.2, _safe(str(row.get("days", ""))), border=1, align="R")
+                pdf.cell(62, 5.2, _safe(str(row.get("start", ""))), border=1, align="C")
+                pdf.cell(62, 5.2, _safe(str(row.get("end", ""))), border=1, align="C")
+                pdf.ln()
+
     out_path = Path(output_path).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
