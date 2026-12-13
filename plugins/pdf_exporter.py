@@ -11,7 +11,54 @@ from typing import Any, Dict
 from fpdf import FPDF
 
 
-def _safe(text: Any) -> str:
+
+HI_LABELS = {
+    "client_profile": "1. जातक एवं जन्म विवरण (CLIENT & NATAL PROFILE)",
+    "d1_planets": "2. लग्न कुंडली ग्रह स्थिति एवं केपी स्वामी (D1 & KP LORDS)",
+    "sav": "3. सर्वाष्टकवर्ग (राशि 1-12)",
+    "medical": "4. ज्योतिष-चिकित्सा एवं आयुर्वेदिक निदान (ASTROMEDICAL & AYURVEDIC)",
+    "ishta_kashta": "5. इष्ट एवं कष्ट फल (0-60)",
+    "kp_cusps": "6. केपी 12 भाव स्पष्ट (KP 12 CUSPS)",
+    "dasha": "7. सक्रिय विंशोत्तरी एवं शूला दशा",
+    "gochara_remedy": "8. गोचर, उपाय एवं प्रश्न",
+    "bphs": "9. बृहत पाराशर होरा शास्त्र (BPHS) भाव विश्लेषण",
+    "muhurta": "8. मुहूर्त एवं दैनिक पंचांग",
+    "compat": "9. अष्टकूट गुण मिलान एवं कुज दोष",
+    "jaimini": "10. जैमिनी अर्गला/आरूढ़ पद, उपग्रह एवं नारायणा दशा",
+    "varshaphal": "11. ताजिक वर्षफल (वार्षिक प्रवेश)",
+    "name": "नाम",
+    "dob": "जन्म समय",
+    "lagna": "लग्न",
+    "caution": "सावधानी",
+    "remedies": "उपाय",
+}
+
+def _resolve_deva_font() -> str | None:
+    root = Path(__file__).resolve().parent.parent
+    candidates = [
+        root / "assets" / "fonts" / "NotoSansDevanagari-Regular.ttf",
+        Path("/data/data/com.termux/files/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+        Path("/system/fonts/NotoSansDevanagari-Regular.ttf"),
+    ]
+    for c in candidates:
+        if c.exists() and c.stat().st_size > 10000:
+            return str(c)
+    return None
+
+def _safe(text: Any, lang: str = "en", has_deva: bool = False) -> str:
+    raw = str(text if text is not None else "")
+    if lang == "hi" and has_deva:
+        if _has_devanagari(raw):
+            return raw
+        return _safe_latin(raw)
+    return _safe_latin(raw)
+
+
+def _has_devanagari(text: Any) -> bool:
+    s = str(text or "")
+    return any("ऀ" <= ch <= "ॿ" for ch in s)
+
+def _safe_latin(text: Any) -> str:
     return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1")
 
 
@@ -40,10 +87,31 @@ class AstroPDF(FPDF):
         self.ln(1.5)
 
 
-def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path:
+def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: str = "en") -> Path:
     # ==================== PAGE 4 ADD-ONS: MUHURTA & COMPATIBILITY ====================
-    muhurta_data = plugins.get("muhurta") or {}
-    compat_data = plugins.get("compatibility") or {}
+    out_path = Path(output_path).expanduser().resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf = AstroPDF(orientation="P", unit="mm", format="A4")
+    lang = (lang or packet.get("lang") or "en").lower()
+    deva_font_path = _resolve_deva_font() if lang == "hi" else None
+    has_deva = bool(deva_font_path)
+    if has_deva:
+        pdf.add_font("Deva", "", deva_font_path)
+        pdf.add_font("Deva", "B", deva_font_path)
+        pdf.add_font("Deva", "I", deva_font_path)
+
+    _orig_set_font = pdf.set_font
+    def _smart_font(family, style="", size=0, font=None):
+        f_name = family if family else (font or "")
+        if lang == "hi" and has_deva and f_name in ("Helvetica", "Arial", ""):
+            f_name = "Deva"
+        return _orig_set_font(f_name, style, size)
+    pdf.set_font = _smart_font
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    muhurta_data = (packet.get("plugins") or {}).get("muhurta") or {}
+    compat_data = (packet.get("plugins") or {}).get("compatibility") or {}
 
     if muhurta_data.get("status") == "ok" or compat_data.get("status") == "ok":
         if pdf.get_y() > 220:
@@ -121,8 +189,8 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
         pdf.ln(2)
 
     # ==================== PAGE 5: JAIMINI EXTENDED & TAJAKA VARSHAPHAL ====================
-    jaimini_data = plugins.get("jaimini_extended") or {}
-    varsha_data = plugins.get("varshaphal") or {}
+    jaimini_data = (packet.get("plugins") or {}).get("jaimini_extended") or {}
+    varsha_data = (packet.get("plugins") or {}).get("varshaphal") or {}
 
     if jaimini_data.get("status") == "ok" or varsha_data.get("status") == "ok":
         pdf.add_page()
@@ -232,8 +300,6 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
                 pdf.cell(62, 5.2, _safe(str(row.get("end", ""))), border=1, align="C")
                 pdf.ln()
 
-    out_path = Path(output_path).expanduser().resolve()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
 
     meta = packet.get("birth_meta") or {}
     d1 = packet.get("D1") or {}
@@ -250,8 +316,6 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
     dasha = packet.get("dasha") or {}
     bphs_h = (packet.get("extra") or {}).get("bphs_houses") or {}
 
-    pdf = AstroPDF(orientation="P", unit="mm", format="A4")
-    pdf.set_auto_page_break(auto=True, margin=15)
 
     # ================= PAGE 1: NATAL & PLANETARY POSITIONS =================
     pdf.add_page()
@@ -426,6 +490,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
     return out_path
 
 
-def run(packet: Dict[str, Any], output_path: str | Path) -> Dict[str, Any]:
-    saved = generate_pdf_report(packet, output_path)
+def run(packet: Dict[str, Any], output_path: str | Path, lang: str = "en") -> Dict[str, Any]:
+    plugins = packet.get("plugins") or {}
+    saved = generate_pdf_report(packet, output_path, lang=lang)
     return {"status": "ok", "pdf_path": str(saved)}

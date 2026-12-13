@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ardhnarishwar Astromedical OS</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
+    .sub { font-size: 0.8rem; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      margin: 0 0 8px 0;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 3px; }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    details { margin-top: 10px; }
+    summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+    }
+    .check-row input { width: auto; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button, .btn-link {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-pdf { background: var(--ok); color: #0f172a; display: none; }
+    .kv { font-size: 0.86rem; margin: 4px 0; }
+    .kv strong { color: #cbd5e1; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #334155;
+      margin-right: 4px;
+    }
+    .svg-box {
+      display: flex;
+      justify-content: center;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    .svg-box svg { max-width: 100%; height: auto; }
+    ul { margin: 6px 0; padding-left: 18px; font-size: 0.84rem; }
+    #statusMsg { font-size: 0.84rem; margin-top: 8px; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ardhnarishwar Astromedical OS</h1>
+      <div class="sub">Vedic &bull; KP &bull; Jaimini &bull; Tajaka &bull; Astromedical Consultation Console (v1.5)</div>
+    </header>
+
+    <form id="chartForm" class="card">
+      <h2>1. Native Birth Details</h2>
+      <div class="grid">
+        <div>
+          <label>Client Name</label>
+          <input type="text" id="name" value="Client" required />
+        </div>
+        <div>
+          <label>Birth Datetime (ISO)</label>
+          <input type="text" id="datetime" value="1990-03-15T10:30:00" required />
+        </div>
+        <div>
+          <label>Timezone (IANA)</label>
+          <input type="text" id="timezone" value="Asia/Kolkata" required />
+        </div>
+        <div>
+          <label>Latitude / Longitude</label>
+          <div style="display:flex; gap:6px;">
+            <input type="number" step="any" id="latitude" value="28.6139" required />
+            <input type="number" step="any" id="longitude" value="77.2090" required />
+          </div>
+        </div>
+      </div>
+
+      <details>
+        <summary>+ Optional Prashna, Muhurta, Varshaphal &amp; Matching</summary>
+        <div class="grid" style="margin-top:8px;">
+          <div>
+            <label>Prashna Query House (1-12)</label>
+            <input type="number" id="prashna_house" min="1" max="12" placeholder="e.g. 6 or 10" />
+          </div>
+          <div>
+            <label>Prashna Question</label>
+            <input type="text" id="prashna_text" placeholder="e.g. Recovery timeline" />
+          </div>
+          <div>
+            <label>Muhurta Target Datetime (ISO)</label>
+            <input type="text" id="muhurta_dt" placeholder="e.g. 2026-12-20T09:30:00" />
+          </div>
+          <div>
+            <label>Varshaphal Target Year</label>
+            <input type="number" id="varshaphal_year" placeholder="e.g. 2026" />
+          </div>
+          <div>
+            <label>Partner Name (36-Pt Match)</label>
+            <input type="text" id="partner_name" placeholder="Optional" />
+          </div>
+          <div>
+            <label>Partner Birth Datetime (ISO)</label>
+            <input type="text" id="partner_dt" placeholder="e.g. 1992-07-10T14:15:00" />
+          </div>
+        </div>
+      </details>
+
+      <label class="check-row">
+        <input type="checkbox" id="generate_pdf" checked />
+        Generate 5-Page A4 Consultation PDF Report
+      </label>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-primary">Generate Diagnostic Packet</button>
+        <a id="pdfDownloadBtn" class="btn-link btn-pdf" target="_blank">Download A4 PDF</a>
+      </div>
+      <div id="statusMsg"></div>
+    
+  <label for="lang">Language / भाषा</label>
+  <select id="lang" name="lang">
+    <option value="en">English</option>
+    <option value="hi">हिन्दी (Hindi)</option>
+  </select>
+
+</form>
+
+    <div id="resultsArea" style="display:none;">
+      <div class="card">
+        <h2>2. D1 North Indian Chart &amp; Core Axis</h2>
+        <div id="coreSummary"></div>
+        <div id="svgContainer" class="svg-box" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. Astromedical, Prakriti &amp; Longevity</h2>
+        <div id="medicalSummary"></div>
+      </div>
+
+      <div class="card">
+        <h2>4. KP, Jaimini (A6/A8), Dasha &amp; Varshaphal</h2>
+        <div id="timingSummary"></div>
+      </div>
+
+      <div class="card">
+        <h2>5. Clinical Remedies &amp; Gemstone Cautions</h2>
+        <div id="remedySummary"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function slugify(str) {
+      return (str || "client")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "client";
+    }
+
+    document.getElementById("chartForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("statusMsg");
+      const pdfBtn = document.getElementById("pdfDownloadBtn");
+      statusEl.textContent = "Computing chart packet on Termux engine...";
+      pdfBtn.style.display = "none";
+
+      const pHouseVal = document.getElementById("prashna_house").value;
+      const vYearVal = document.getElementById("varshaphal_year").value;
+      const muhurtaVal = document.getElementById("muhurta_dt").value.trim();
+      const partnerDtVal = document.getElementById("partner_dt").value.trim();
+      const nameVal = document.getElementById("name").value.trim() || "Client";
+      const genPdf = document.getElementById("generate_pdf").checked;
+
+      const payload = {
+        name: nameVal,
+        datetime: document.getElementById("datetime").value.trim(),
+        timezone: document.getElementById("timezone").value.trim(),
+        latitude: parseFloat(document.getElementById("latitude").value),
+        longitude: parseFloat(document.getElementById("longitude").value),
+        prashna_house: pHouseVal ? parseInt(pHouseVal, 10) : null,
+        prashna_text: document.getElementById("prashna_text").value.trim(),
+        muhurta_dt: muhurtaVal || null,
+        varshaphal_year: vYearVal ? parseInt(vYearVal, 10) : null,
+        partner_name: document.getElementById("partner_name").value.trim() || "Partner",
+        partner_dt: partnerDtVal || null,
+        lang: document.getElementById('lang')?.value || 'en',
+        generate_pdf: genPdf
+      };
+
+      try {
+        const resp = await fetch("/api/v1/packet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Calculation failed");
+        }
+
+        renderPacket(data);
+        statusEl.textContent = "Packet generated & saved: " + ((data.extra || {}).saved_json_path || "");
+        if (genPdf) {
+          pdfBtn.href = "/api/v1/pdf/" + slugify(nameVal);
+          pdfBtn.style.display = "inline-block";
+        }
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+      }
+    });
+
+    function renderPacket(pkt) {
+      document.getElementById("resultsArea").style.display = "block";
+      const d1 = pkt.D1 || {};
+      const lagna = d1.Lagna || {};
+      const moon = d1.Moon || {};
+      const ck = pkt.chara_karakas || {};
+      const kk = pkt.karakamsa || {};
+      const plugins = pkt.plugins || {};
+      const kp = plugins.kp || {};
+      const med = plugins.medical || {};
+      const jaimini = plugins.jaimini_extended || {};
+      const arudhas = jaimini.arudha_padas || {};
+      const varsha = plugins.varshaphal || {};
+      const gochara = plugins.gochara || {};
+      const remedies = plugins.remedies || {};
+      const dasha = pkt.dasha || {};
+
+      document.getElementById("coreSummary").innerHTML = `
+        <div class="kv"><strong>Lagna:</strong> ${lagna.sign || ""} ${Number(lagna.degree_in_sign || 0).toFixed(2)} deg (${lagna.nakshatra || ""})</div>
+        <div class="kv"><strong>Moon:</strong> ${moon.sign || ""} (${moon.nakshatra || ""}) | <strong>AK:</strong> ${ck.AK || "N/A"} | <strong>Karakamsa:</strong> ${kk.sign || "N/A"}</div>
+        <div class="kv"><strong>KP Lagna Sub Lord:</strong> ${kp.lagna_sub_lord || "N/A"}</div>
+      `;
+      document.getElementById("svgContainer").innerHTML = (plugins.svg || {}).svg_north_indian || "";
+
+      const prakriti = med.prakriti_dosha || {};
+      const scores = prakriti.scores || {};
+      const ayu = med.longevity_ayu || {};
+      const bal = (med.balarishta || {}).flags || ["None"];
+      document.getElementById("medicalSummary").innerHTML = `
+        <div class="kv"><strong>Prakriti:</strong> <span class="badge">${prakriti.dominant || "N/A"}</span> (Vata ${scores.Vata || 0}% / Pitta ${scores.Pitta || 0}% / Kapha ${scores.Kapha || 0}%)</div>
+        <div class="kv"><strong>Badhaka:</strong> ${med.badhaka_lord || ""} (${med.badhaka_house || ""}H) | <strong>Maraka:</strong> ${(med.maraka_lords || []).join(", ")}</div>
+        <div class="kv"><strong>Longevity (Ayu):</strong> Composite ${ayu.composite_ayu_years || 0} yrs (${ayu.ayu_category || ""}) [Amsa: ${(ayu.amsa_ayu || {}).total_years || 0}y, Pinda: ${(ayu.pinda_ayu || {}).total_years || 0}y]</div>
+        <div class="kv"><strong>Balarishta Flags:</strong> ${bal.join("; ")}</div>
+      `;
+
+      const vimActive = ((dasha.vimshottari || {}).active) || {};
+      const md = vimActive.mahadasha || {};
+      const ad = vimActive.antardasha || {};
+      const ndActive = ((jaimini.narayana_dasha || {}).active) || {};
+      const a6 = arudhas.roga_pada_a6 || {};
+      const a8 = arudhas.mrityu_pada_a8 || {};
+      let timingHtml = `
+        <div class="kv"><strong>Vimshottari Active:</strong> ${md.lord || "N/A"} MD / ${ad.lord || "N/A"} AD (till ${ad.end || ""})</div>
+        <div class="kv"><strong>Narayana Dasha:</strong> ${ndActive.sign || "N/A"} (${ndActive.start || ""} to ${ndActive.end || ""})</div>
+        <div class="kv"><strong>Jaimini Padas:</strong> A6 Roga = ${a6.sign || "N/A"} (${a6.placed_in_d1_house || ""}H) | A8 Mrityu = ${a8.sign || "N/A"} (${a8.placed_in_d1_house || ""}H)</div>
+      `;
+      if (varsha.status === "ok") {
+        const muntha = varsha.muntha || {};
+        timingHtml += `<div class="kv"><strong>Varshaphal (${varsha.target_year}):</strong> Muntha in ${muntha.sign || ""} (${muntha.placed_in_varsha_house || ""}H) | Year Lord: ${varsha.varshesha_year_lord || ""}</div>`;
+      }
+      if ((gochara.alerts || []).length) {
+        timingHtml += `<ul>${gochara.alerts.map((a) => `<li>${a}</li>`).join("")}</ul>`;
+      }
+      document.getElementById("timingSummary").innerHTML = timingHtml;
+
+      const rec = remedies.recommendations || remedies.remedies || [];
+      const cautions = remedies.gemstone_cautions || remedies.avoid_gemstones || [];
+      let remHtml = "";
+      if (Array.isArray(cautions) && cautions.length) {
+        remHtml += `<div class="kv"><strong>Gemstone Cautions:</strong> ${cautions.join("; ")}</div>`;
+      }
+      if (Array.isArray(rec) && rec.length) {
+        remHtml += `<ul>${rec.map((r) => `<li>${typeof r === "string" ? r : JSON.stringify(r)}</li>`).join("")}</ul>`;
+      } else {
+        remHtml += `<div class="kv">${JSON.stringify(remedies)}</div>`;
+      }
+      document.getElementById("remedySummary").innerHTML = remHtml;
+    }
+  </script>
+</body>
+</html>
