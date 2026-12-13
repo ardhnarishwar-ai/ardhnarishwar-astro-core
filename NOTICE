@@ -1,0 +1,15 @@
+Ardhnarishwar-Astromedical-OS (ardhnarishwar-astro-core)
+Copyright (C) 2026 S. Raja / Ardhnarishwar Astromedical Solutions (https://www.ardhnarishwar.in/)
+
+This software is an independent derivative work licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+It is NOT affiliated with, endorsed by, or named "Jyotish Daily" or "Vedic Astrology Toolkit".
+
+Upstream Attributions & Credits:
+1. Chethan (@chethandvg) - vedic-astrology-toolkit (AGPL-3.0-or-later, Section 7 Notice retained)
+   Core ephemeris, divisional charts, Ashtakavarga, Shadbala, and yoga calculation foundation.
+2. @atolat - vedic-calc (AGPL-3.0)
+   Architectural reference for KP 249 Sublord, Chaldean Numerology, Prashna, and SVG rendering concepts.
+3. @pandaypr - VedicAstroEngineLite (AGPL-3.0)
+   Architectural reference for Medical Astrology (Ayu / Ishta-Kashta) and PDF consultation report concepts.
+4. Astrodienst AG - Swiss Ephemeris (pyswisseph)
+   Astronomical ephemeris calculations.
