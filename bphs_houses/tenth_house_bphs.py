@@ -756,4 +756,8 @@ if __name__ == "__main__":
     }
     print(json.dumps(analyze_tenth_house_macro(sample_chart, use_gemini=False), indent=2))
 
-evaluate = evaluate_tenth_house
+
+if "evaluate_tenth_house_bphs" in globals():
+    evaluate = evaluate_tenth_house_bphs
+elif "evaluate_tenth_house" in globals():
+    evaluate = evaluate_tenth_house
