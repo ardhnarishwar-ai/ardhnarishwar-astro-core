@@ -350,5 +350,37 @@
       document.getElementById("remedySummary").innerHTML = remHtml;
     }
   </script>
+
+<script>
+const UI_I18N = {
+  en: {
+    title: "Ardhnarishwar Astromedical Console",
+    generate: "Generate Consultation Packet & PDF",
+    prakriti: "Prakriti & Dosha Summary",
+    dasha: "Active Dasha & Remedies",
+    footer: "Ardhnarishwar Astromedical Solutions | www.ardhnarishwar.in"
+  },
+  hi: {
+    title: "अर्धनारीश्वर ज्योतिष-चिकित्सा कंसोल",
+    generate: "परामर्श पैकेट एवं पीडीएफ बनाएं",
+    prakriti: "प्रकृति एवं त्रिदोष सारांश",
+    dasha: "सक्रिय दशा एवं उपाय",
+    footer: "अर्धनारीश्वर ज्योतिष-चिकित्सा समाधान | www.ardhnarishwar.in"
+  }
+};
+function applyUiLang(l) {
+  const dict = UI_I18N[l] || UI_I18N.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+const langSelect = document.getElementById("lang");
+if (langSelect) {
+  langSelect.addEventListener("change", e => applyUiLang(e.target.value));
+  applyUiLang(langSelect.value || "en");
+}
+</script>
+
 </body>
 </html>

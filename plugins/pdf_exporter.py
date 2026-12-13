@@ -1,9 +1,10 @@
+from __future__ import annotations
+from plugins.i18n_hi import SECTION_HEADERS_HI, tr_dosha, tr_planet, tr_sign
 """
 plugins/pdf_exporter.py
 Multi-page A4 Client Consultation PDF Report Generator (fpdf2)
 for Ardhnarishwar-Astromedical-OS (ardhnarishwar.in).
 """
-from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Dict
