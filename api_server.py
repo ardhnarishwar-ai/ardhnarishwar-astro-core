@@ -201,3 +201,22 @@ def download_pdf(slug: str) -> FileResponse:
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("api_server:app", host="127.0.0.1", port=8000, reload=False)
+
+
+@app.get("/api/v1/packets")
+def list_saved_packets(limit: int = 25):
+    packets_dir = Path("packets")
+    if not packets_dir.exists():
+        return {"packets": []}
+    files = sorted(packets_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:limit]
+    items = []
+    for f in files:
+        slug = f.stem
+        pdf_candidate = packets_dir / f"{slug}_report.pdf"
+        items.append({
+            "slug": slug,
+            "json_file": f.name,
+            "pdf_available": pdf_candidate.exists(),
+            "pdf_url": f"/api/v1/pdf/{slug}" if pdf_candidate.exists() else None,
+        })
+    return {"packets": items}

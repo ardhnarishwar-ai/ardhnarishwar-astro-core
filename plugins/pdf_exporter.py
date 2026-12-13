@@ -121,7 +121,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
             pdf.ln(4)
 
     if muhurta_data.get("status") == "ok":
-        pdf.section_title("8. Muhurta & Daily Panchanga Screening")
+        pdf.section_title(SECTION_HEADERS_HI["muhurta"] if lang == "hi" else "8. Muhurta & Daily Panchanga Screening")
         pdf.set_font("Helvetica", "", 9)
         windows = muhurta_data.get("windows") or {}
         rk = windows.get("rahu_kalam") or ""

@@ -382,5 +382,40 @@ if (langSelect) {
 }
 </script>
 
+
+<div id="historyPanel">
+  <label for="historySelect">Saved Packets / सहेजे गए पैकेट</label>
+  <select id="historySelect">
+    <option value="">-- Select Saved Client --</option>
+  </select>
+  <a id="historyPdfLink" href="#" target="_blank" style="display:none;">Download PDF</a>
+</div>
+<script>
+(async function loadHistory() {
+  const sel = document.getElementById("historySelect");
+  const link = document.getElementById("historyPdfLink");
+  if (!sel) return;
+  try {
+    const res = await fetch("/api/v1/packets");
+    if (!res.ok) return;
+    const data = await res.json();
+    (data.packets || []).forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.pdf_url || "";
+      opt.textContent = p.slug + (p.pdf_available ? " [PDF]" : "");
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", () => {
+      if (sel.value && link) {
+        link.href = sel.value;
+        link.style.display = "inline";
+      } else if (link) {
+        link.style.display = "none";
+      }
+    });
+  } catch (e) {}
+})();
+</script>
+
 </body>
 </html>
