@@ -24,3 +24,7 @@ python generate_packet.py \
 
 python -m unittest discover -s tests -v
 
+
+## License & Attribution
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full terms and upstream credits (`@chethandvg`, `@atolat`, `@pandaypr`, and Swiss Ephemeris).

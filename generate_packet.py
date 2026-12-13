@@ -27,7 +27,7 @@ if not (ROOT_DIR / "core" / "vedic_toolkit").exists():
 from core.chart_packet import build_chart_packet, save_chart_packet
 from core.dasha_engine import run_dashas
 from core.vedic_toolkit import analysis
-from plugins import kp_system, medical_astro, numerology, pdf_exporter, prashna, remedy_engine, svg_renderer, transit_gochara
+from plugins import compatibility, kp_system, medical_astro, muhurta, numerology, pdf_exporter, prashna, remedy_engine, svg_renderer, transit_gochara
 
 
 def _slugify(value: str) -> str:
@@ -78,6 +78,12 @@ def main() -> None:
     parser.add_argument("--pdf", action="store_true", help="Also generate multi-page A4 client consultation PDF")
     parser.add_argument("--prashna-house", type=int, default=0, help="Optional Prashna query house (1..12)")
     parser.add_argument("--prashna-text", default="", help="Optional Prashna question text")
+    parser.add_argument("--muhurta-dt", default="", help="Target ISO datetime for Muhurta screening")
+    parser.add_argument("--partner-name", default="Partner", help="Partner name for Ashtakoota matching")
+    parser.add_argument("--partner-dt", default="", help="Partner ISO birth datetime for 36-point matching")
+    parser.add_argument("--partner-tz", default="", help="Partner IANA timezone (defaults to primary --tz)")
+    parser.add_argument("--partner-lat", type=float, default=None, help="Partner latitude (defaults to --lat)")
+    parser.add_argument("--partner-lon", type=float, default=None, help="Partner longitude (defaults to --lon)")
     args = parser.parse_args()
 
     birth_payload: Dict[str, Any] = {
@@ -109,6 +115,35 @@ def main() -> None:
     packet["plugins"]["gochara"] = transit_gochara.run(packet)
     packet["plugins"]["remedy"] = remedy_engine.run(packet)
     packet["plugins"]["svg"] = svg_renderer.run(packet)
+
+    if args.muhurta_dt:
+        packet["extra"]["muhurta_query"] = {
+            "muhurta_dt": args.muhurta_dt,
+            "timezone": args.tz,
+        }
+    packet["plugins"]["muhurta"] = muhurta.run(packet)
+
+    if args.partner_dt:
+        p_tz = args.partner_tz or args.tz
+        p_lat = args.partner_lat if args.partner_lat is not None else args.lat
+        p_lon = args.partner_lon if args.partner_lon is not None else args.lon
+        partner_raw = analysis.chart({
+            "datetime": args.partner_dt,
+            "timezone": p_tz,
+            "latitude": p_lat,
+            "longitude": p_lon,
+        })
+        packet["extra"]["partner_packet"] = build_chart_packet(
+            partner_raw,
+            birth_meta={
+                "name": args.partner_name,
+                "datetime": args.partner_dt,
+                "timezone": p_tz,
+                "latitude": p_lat,
+                "longitude": p_lon,
+            },
+        )
+    packet["plugins"]["compatibility"] = compatibility.run(packet)
 
     slug = _slugify(args.name)
     out_file = Path(args.out) if args.out else (ROOT_DIR / "packets" / f"{slug}_packet.json")
