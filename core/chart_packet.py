@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 
 SIGN_TO_NUM: Dict[str, int] = {
     "aries": 1, "ar": 1, "mesha": 1,
@@ -53,17 +53,44 @@ def _normalize_sign(val: Any) -> int:
     return 0
 
 
-def _extract_body_map(raw_positions: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
-    """Normalize D1 planetary positions with safe fallbacks."""
+def _extract_body_map(raw_chart: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Normalize D1 planetary positions from vedic_toolkit `positions`."""
+    raw_positions = raw_chart.get("positions") or raw_chart.get("planets") or {}
+    raw_dignities = raw_chart.get("dignities") or {}
+    raw_combustion = raw_chart.get("combustion") or {}
+
     normalized: Dict[str, Dict[str, Any]] = {}
     for body in CANONICAL_BODIES:
-        entry = raw_positions.get(body) or raw_positions.get(body.lower()) or {}
+        if body == "Lagna":
+            entry = raw_positions.get("Lagna") or raw_positions.get("Asc") or raw_positions.get("asc") or {}
+        else:
+            entry = raw_positions.get(body) or raw_positions.get(body.lower()) or {}
+
         sign_num = _normalize_sign(entry.get("sign") or entry.get("rashi"))
-        deg = float(entry.get("degree_in_sign") or entry.get("degree") or 0.0)
-        lon = float(entry.get("longitude") or ((sign_num - 1) * 30.0 + deg if sign_num else 0.0))
+        if not sign_num and "sign_index" in entry and isinstance(entry["sign_index"], int):
+            sign_num = entry["sign_index"] + 1
+
+        lon = float(entry.get("longitude") or 0.0)
+        if "degree_in_sign" in entry or "degree" in entry:
+            deg = float(entry.get("degree_in_sign") or entry.get("degree") or 0.0)
+        elif "degrees" in entry:
+            deg = float(entry.get("degrees", 0)) + float(entry.get("minutes", 0)) / 60.0 + float(entry.get("seconds", 0)) / 3600.0
+        else:
+            deg = lon % 30.0 if lon else 0.0
+
+        if not lon and sign_num:
+            lon = (sign_num - 1) * 30.0 + deg
+
         nak = entry.get("nakshatra")
         nak_name = nak.get("name") if isinstance(nak, dict) else (nak or "")
         pada = nak.get("pada") if isinstance(nak, dict) else entry.get("pada", 0)
+
+        dig_entry = raw_dignities.get(body)
+        dignity = dig_entry.get("dignity", "") if isinstance(dig_entry, dict) else str(entry.get("dignity", dig_entry or ""))
+
+        comb_entry = raw_combustion.get(body)
+        combust = bool(comb_entry.get("is_combust", False)) if isinstance(comb_entry, dict) else bool(entry.get("combust", False))
+
         normalized[body] = {
             "sign_num": sign_num,
             "sign": NUM_TO_SIGN.get(sign_num, ""),
@@ -71,41 +98,46 @@ def _extract_body_map(raw_positions: Dict[str, Any]) -> Dict[str, Dict[str, Any]
             "longitude": round(lon, 6),
             "nakshatra": nak_name,
             "pada": int(pada or 0),
-            "retrograde": bool(entry.get("retrograde", False)),
-            "combust": bool(entry.get("combust", False)),
-            "dignity": str(entry.get("dignity", "")),
+            "retrograde": bool(entry.get("retrograde", entry.get("is_retrograde", False))),
+            "combust": combust,
+            "dignity": dignity,
         }
     return normalized
 
 
 def _extract_vargas(raw_chart: Dict[str, Any], d1_bodies: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
-    """Normalize all divisional charts (D1..D60) into { 'D1': {'Lagna': 5, 'Sun': 11, ...}, ... }."""
+    """Normalize all divisional charts (D1..D60) into { 'D1': {'Lagna': 2, 'Sun': 12, ...}, ... }."""
     vargas_out: Dict[str, Dict[str, int]] = {
         "D1": {b: info["sign_num"] for b, info in d1_bodies.items() if info["sign_num"]}
     }
-    raw_vargas = raw_chart.get("vargas") or {}
+    raw_vargas = raw_chart.get("divisional_charts") or raw_chart.get("vargas") or {}
     for v_key, v_data in raw_vargas.items():
         key_str = str(v_key).upper()
         if not key_str.startswith("D"):
             key_str = f"D{key_str}"
         if isinstance(v_data, dict):
-            vargas_out[key_str] = {
-                body: _normalize_sign(val.get("sign") if isinstance(val, dict) else val)
-                for body, val in v_data.items()
-            }
+            sign_map = v_data.get("signs") if isinstance(v_data.get("signs"), dict) else v_data
+            parsed: Dict[str, int] = {}
+            for body, val in sign_map.items():
+                canon_body = "Lagna" if body in ("Asc", "asc", "Lagna") else body
+                s_num = _normalize_sign(val.get("sign") if isinstance(val, dict) else val)
+                if s_num:
+                    parsed[canon_body] = s_num
+            if parsed:
+                vargas_out[key_str] = parsed
     return vargas_out
 
 
 def _extract_ashtakavarga(raw_chart: Dict[str, Any]) -> Dict[str, Any]:
     """Normalize SAV and BAV indexed strictly by Rashi 1-12."""
     raw_av = raw_chart.get("ashtakavarga") or {}
-    raw_sav = raw_av.get("sav") or [0] * 12
+    raw_sav = raw_av.get("SAV") or raw_av.get("sav") or [0] * 12
     sav_by_rashi: Dict[str, int] = {}
 
     if isinstance(raw_sav, dict):
         for k, v in raw_sav.items():
             s_num = _normalize_sign(k)
-            if s_num:
+            if s_num and isinstance(v, (int, float)):
                 sav_by_rashi[str(s_num)] = int(v)
     elif isinstance(raw_sav, (list, tuple)) and len(raw_sav) >= 12:
         for idx in range(12):
@@ -114,7 +146,7 @@ def _extract_ashtakavarga(raw_chart: Dict[str, Any]) -> Dict[str, Any]:
     for i in range(1, 13):
         sav_by_rashi.setdefault(str(i), 0)
 
-    raw_bav = raw_av.get("bav") or {}
+    raw_bav = raw_av.get("BAV") or raw_av.get("bav") or {}
     bav_by_planet: Dict[str, Dict[str, int]] = {}
     if isinstance(raw_bav, dict):
         for planet, scores in raw_bav.items():
@@ -122,7 +154,7 @@ def _extract_ashtakavarga(raw_chart: Dict[str, Any]) -> Dict[str, Any]:
             if isinstance(scores, dict):
                 for k, v in scores.items():
                     s_num = _normalize_sign(k)
-                    if s_num:
+                    if s_num and isinstance(v, (int, float)):
                         p_map[str(s_num)] = int(v)
             elif isinstance(scores, (list, tuple)) and len(scores) >= 12:
                 for idx in range(12):
@@ -136,11 +168,14 @@ def _extract_ashtakavarga(raw_chart: Dict[str, Any]) -> Dict[str, Any]:
 
 def _extract_karakas(raw_chart: Dict[str, Any], vargas: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
     """Extract 8 Chara Karakas + Karakamsa (AK in D9) and Swamsha (AK in D1/D9)."""
-    raw_ck = raw_chart.get("karakas") or raw_chart.get("chara_karakas") or {}
+    raw_ck = raw_chart.get("chara_karakas") or raw_chart.get("karakas") or {}
     chara_karakas: Dict[str, str] = {}
     if isinstance(raw_ck, dict):
-        for role, planet in raw_ck.items():
-            chara_karakas[str(role).upper()] = str(planet)
+        for k, v in raw_ck.items():
+            if isinstance(v, dict) and "karaka" in v:
+                chara_karakas[str(v["karaka"]).upper()] = str(k)
+            else:
+                chara_karakas[str(k).upper()] = str(v)
 
     ak_planet = chara_karakas.get("AK") or chara_karakas.get("ATMAKARAKA") or ""
     d1_ak_sign = vargas.get("D1", {}).get(ak_planet, 0) if ak_planet else 0
@@ -190,22 +225,15 @@ def build_chart_packet(
     plugins: Optional[Dict[str, Any]] = None,
     extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """
-    Build a canonical, extensible chart packet from `vedic_toolkit.analysis.chart(...)`
-    plus optional auxiliary toolkit calls and plugin payloads.
-    """
-    d1_bodies = _extract_body_map(raw_chart.get("positions") or raw_chart.get("planets") or {})
+    """Build a canonical, extensible chart packet from `vedic_toolkit.analysis.chart(...)`."""
+    d1_bodies = _extract_body_map(raw_chart)
     vargas = _extract_vargas(raw_chart, d1_bodies)
     av = _extract_ashtakavarga(raw_chart)
     karaka_block = _extract_karakas(raw_chart, vargas)
     houses = _build_whole_sign_houses(d1_bodies)
 
     plugin_defaults: Dict[str, Any] = {
-        "kp": {},
-        "numerology": {},
-        "prashna": {},
-        "medical": {},
-        "svg": {},
+        "kp": {}, "numerology": {}, "prashna": {}, "medical": {}, "svg": {},
     }
     if plugins:
         for k, v in plugins.items():
@@ -214,7 +242,7 @@ def build_chart_packet(
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "birth_meta": birth_meta or {},
+        "birth_meta": birth_meta or raw_chart.get("input") or {},
         "D1": d1_bodies,
         "D9": vargas.get("D9", {}),
         "D10": vargas.get("D10", {}),
@@ -276,10 +304,7 @@ def load_chart_packet(filepath: str | Path) -> Dict[str, Any]:
 
 
 def to_tenth_house_input(packet: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Extract a safe, self-contained view tailored for bphs_houses/tenth_house_bphs.py
-    while preserving full packet context for downstream house modules (e.g. 12th house).
-    """
+    """Extract a safe view tailored for bphs_houses/tenth_house_bphs.py."""
     pkt = copy.deepcopy(packet)
     houses = pkt.get("houses") or {}
     tenth_house = houses.get("10") or {"house": 10, "sign_num": 0, "sign": "", "occupants": []}
