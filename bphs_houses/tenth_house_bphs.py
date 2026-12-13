@@ -755,3 +755,5 @@ if __name__ == "__main__":
         },
     }
     print(json.dumps(analyze_tenth_house_macro(sample_chart, use_gemini=False), indent=2))
+
+evaluate = evaluate_tenth_house
