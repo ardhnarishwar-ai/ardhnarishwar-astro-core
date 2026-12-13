@@ -1,8 +1,196 @@
 """
 plugins/pdf_exporter.py
-Plugin stub for Ardhnarishwar-Astromedical-OS.
-Consumes unified chart_packet without initializing duplicate ephemeris backends.
+Multi-page A4 Client Consultation PDF Report Generator (fpdf2)
+for Ardhnarishwar-Astromedical-OS (ardhnarishwar.in).
 """
+from __future__ import annotations
 
-def run(packet: dict) -> dict:
-    return {"status": "stub", "plugin": "pdf_exporter"}
+from pathlib import Path
+from typing import Any, Dict, List
+
+from fpdf import FPDF
+
+
+def _safe(text: Any) -> str:
+    return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1")
+
+
+class AstroPDF(FPDF):
+    def header(self) -> None:
+        self.set_font("Helvetica", "B", 11)
+        self.set_text_color(120, 53, 15)
+        self.cell(0, 7, "ARDHNARISHWAR ASTROMEDICAL SOLUTIONS  |  ardhnarishwar.in", align="C", new_x="LMARGIN", new_y="NEXT")
+        self.set_draw_color(180, 83, 9)
+        self.line(10, 18, 200, 18)
+        self.ln(3)
+
+    def footer(self) -> None:
+        self.set_y(-13)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(100, 116, 139)
+        self.cell(0, 8, f"Ardhnarishwar-Astromedical-OS  |  Page {self.page_no()}", align="C")
+
+    def section_title(self, title: str) -> None:
+        self.ln(2)
+        self.set_fill_color(254, 243, 199)
+        self.set_text_color(120, 53, 15)
+        self.set_font("Helvetica", "B", 10)
+        self.cell(0, 7, f"  {_safe(title)}", fill=True, new_x="LMARGIN", new_y="NEXT")
+        self.set_text_color(15, 23, 42)
+        self.ln(1.5)
+
+
+def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path:
+    out_path = Path(output_path).expanduser().resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    meta = packet.get("birth_meta") or {}
+    d1 = packet.get("D1") or {}
+    sav = packet.get("SAV") or {}
+    ck = packet.get("chara_karakas") or {}
+    kk = packet.get("karakamsa") or {}
+    plugins = packet.get("plugins") or {}
+    kp = plugins.get("kp") or {}
+    num = plugins.get("numerology") or {}
+    med = plugins.get("medical") or {}
+    dasha = packet.get("dasha") or {}
+    bphs_h = (packet.get("extra") or {}).get("bphs_houses") or {}
+
+    pdf = AstroPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=15)
+
+    # ================= PAGE 1: NATAL & PLANETARY POSITIONS =================
+    pdf.add_page()
+    pdf.section_title("1. CLIENT & NATAL PROFILE")
+    pdf.set_font("Helvetica", "", 9)
+    lagna = d1.get("Lagna") or {}
+    profile_lines = [
+        f"Name: {meta.get('name', 'Client')}   |   DOB/TOB: {meta.get('datetime', '')} ({meta.get('timezone', '')})",
+        f"Coordinates: Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
+        f"Lagna: {lagna.get('sign', '')} {lagna.get('degree_in_sign', 0.0):.2f} deg   |   Atmakaraka (AK): {ck.get('AK', 'N/A')}   |   Karakamsa (D9): {kk.get('sign', 'N/A')}",
+        f"Numerology: Mulank={num.get('psychic_number')} ({num.get('psychic_planet')}), Bhagyank={num.get('destiny_number')} ({num.get('destiny_planet')}), Chaldean Name={num.get('chaldean_name', {}).get('compound')}/{num.get('chaldean_name', {}).get('root')}",
+    ]
+    for line in profile_lines:
+        pdf.cell(0, 5.5, _safe(line), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.section_title("2. D1 PLANETARY POSITIONS & KP LORDS")
+    pdf.set_font("Helvetica", "B", 8)
+    headers = [("Body", 22), ("Sign", 24), ("Deg", 16), ("Retro", 13), ("Sign Lord", 24), ("Star Lord", 24), ("Sub Lord", 24), ("Sub-Sub", 24)]
+    for h_text, w in headers:
+        pdf.cell(w, 6, h_text, border=1, align="C")
+    pdf.ln()
+
+    pdf.set_font("Helvetica", "", 8)
+    kp_bodies = kp.get("bodies") or {}
+    for body in ("Lagna", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"):
+        b_d1 = d1.get(body) or {}
+        b_kp = kp_bodies.get(body) or {}
+        row = [
+            (body, 22),
+            (b_d1.get("sign", ""), 24),
+            (f"{float(b_d1.get('degree_in_sign', 0.0)):.2f}", 16),
+            ("R" if b_d1.get("retrograde") else "-", 13),
+            (b_kp.get("sign_lord", ""), 24),
+            (b_kp.get("star_lord", ""), 24),
+            (b_kp.get("sub_lord", ""), 24),
+            (b_kp.get("sub_sub_lord", ""), 24),
+        ]
+        for val, w in row:
+            pdf.cell(w, 5.5, _safe(val), border=1, align="C")
+        pdf.ln()
+
+    pdf.section_title("3. SARVASHTAKAVARGA (SAV BY RASHI 1-12)")
+    pdf.set_font("Helvetica", "B", 8)
+    for s in range(1, 13):
+        pdf.cell(15.8, 6, f"R{s}", border=1, align="C")
+    pdf.ln()
+    pdf.set_font("Helvetica", "", 8)
+    for s in range(1, 13):
+        pdf.cell(15.8, 6, _safe(sav.get(str(s), 0)), border=1, align="C")
+    pdf.ln()
+
+    # ================= PAGE 2: ASTROMEDICAL & KP CUSPS =================
+    pdf.add_page()
+    pdf.section_title("4. ASTROMEDICAL & AYURVEDIC DIAGNOSTICS")
+    pdf.set_font("Helvetica", "", 9)
+    prakriti = med.get("prakriti_dosha") or {}
+    ayu = med.get("ayu_estimates") or {}
+    bal = med.get("balarishta") or {}
+    med_lines = [
+        f"Dominant Prakriti: {prakriti.get('dominant', 'N/A')}   |   Scores: {prakriti.get('scores', {})}",
+        f"Badhaka: {med.get('badhaka_lord', 'N/A')} ({med.get('badhaka_house', '')}H)   |   Maraka Lords: {', '.join(med.get('maraka_lords', []))}",
+        f"Longevity Estimates: Amsa Ayu = {ayu.get('amsa_ayu_years', 'N/A')} yrs   |   Pinda Ayu = {ayu.get('pinda_ayu_years', 'N/A')} yrs",
+        f"Balarishta Flags: {', '.join(bal.get('flags') or ['None'])}",
+    ]
+    for line in med_lines:
+        pdf.multi_cell(pdf.epw, 5.5, _safe(line), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.section_title("5. ISHTA & KASHTA PHALA (0-60 SCALE)")
+    pdf.set_font("Helvetica", "B", 8)
+    for col, w in [("Planet", 28), ("Uccha Bala", 30), ("Cheshta Bala", 30), ("Ishta Phala", 32), ("Kashta Phala", 32), ("Net Score", 30)]:
+        pdf.cell(w, 6, col, border=1, align="C")
+    pdf.ln()
+    pdf.set_font("Helvetica", "", 8)
+    ik_map = med.get("ishta_kashta_phala") or {}
+    for p, vals in ik_map.items():
+        for val, w in [
+            (p, 28), (vals.get("uccha_bala", ""), 30), (vals.get("cheshta_bala", ""), 30),
+            (vals.get("ishta_phala", ""), 32), (vals.get("kashta_phala", ""), 32), (vals.get("net_score", ""), 30),
+        ]:
+            pdf.cell(w, 5.5, _safe(val), border=1, align="C")
+        pdf.ln()
+
+    pdf.section_title("6. KP 12 PLACIDUS HOUSE CUSPS")
+    pdf.set_font("Helvetica", "B", 8)
+    for col, w in [("Cusp", 18), ("Sign", 28), ("Deg", 18), ("Sign Lord", 30), ("Star Lord", 30), ("Sub Lord", 30), ("Sub-Sub", 30)]:
+        pdf.cell(w, 6, col, border=1, align="C")
+    pdf.ln()
+    pdf.set_font("Helvetica", "", 8)
+    cusps = kp.get("cusps") or {}
+    for c in range(1, 13):
+        cd = cusps.get(str(c)) or {}
+        for val, w in [
+            (f"C{c}", 18), (cd.get("sign", ""), 28), (f"{float(cd.get('degree_in_sign', 0.0)):.2f}", 18),
+            (cd.get("sign_lord", ""), 30), (cd.get("star_lord", ""), 30), (cd.get("sub_lord", ""), 30), (cd.get("sub_sub_lord", ""), 30),
+        ]:
+            pdf.cell(w, 5.5, _safe(val), border=1, align="C")
+        pdf.ln()
+
+    # ================= PAGE 3: DASHAS & BPHS HOUSE SYNTHESIS =================
+    pdf.add_page()
+    pdf.section_title("7. ACTIVE VIMSHOTTARI & SHOOLA DASHA TIMELINE")
+    pdf.set_font("Helvetica", "", 9)
+    vim = dasha.get("vimshottari") or {}
+    shoola = dasha.get("shoola") or {}
+    v_act = vim.get("active") or {}
+    s_act = shoola.get("active") or {}
+    pdf.cell(0, 5.5, _safe(f"Active Vimshottari MD: {(v_act.get('mahadasha') or {}).get('lord', 'N/A')} ({(v_act.get('mahadasha') or {}).get('start', '')} to {(v_act.get('mahadasha') or {}).get('end', '')})"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5.5, _safe(f"Active Vimshottari AD: {(v_act.get('antardasha') or {}).get('lord', 'N/A')} ({(v_act.get('antardasha') or {}).get('start', '')} to {(v_act.get('antardasha') or {}).get('end', '')})"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5.5, _safe(f"Active Shoola Dasha  : {s_act.get('sign', 'N/A')} ({s_act.get('start', '')} to {s_act.get('end', '')})"), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+
+    pdf.set_font("Helvetica", "B", 8)
+    for col, w in [("Mahadasha Lord", 45), ("Years", 25), ("Start Date", 55), ("End Date", 55)]:
+        pdf.cell(w, 6, col, border=1, align="C")
+    pdf.ln()
+    pdf.set_font("Helvetica", "", 8)
+    for md in (vim.get("mahadashas") or [])[:9]:
+        for val, w in [(md.get("lord", ""), 45), (md.get("years", ""), 25), (md.get("start", ""), 55), (md.get("end", ""), 55)]:
+            pdf.cell(w, 5.5, _safe(val), border=1, align="C")
+        pdf.ln()
+
+    h12 = bphs_h.get("H12") or {}
+    if h12:
+        pdf.section_title("8. BPHS 12TH HOUSE (VYAYA / HOSPITALIZATION / MOKSHA)")
+        pdf.set_font("Helvetica", "", 9)
+        pdf.cell(0, 5.5, _safe(f"12H Sign: {h12.get('sign', '')}  |  Lord: {h12.get('lord', '')} (in {h12.get('lord_d1_house', '')}H)  |  SAV: {h12.get('sav_bindus', 0)}  |  KP 12C Sub: {h12.get('kp_12th_cusp_sub_lord', '')}"), new_x="LMARGIN", new_y="NEXT")
+        for note in (h12.get("bphs_notes") or []):
+            pdf.multi_cell(pdf.epw, 5.2, _safe(f"- {note}"), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.output(str(out_path))
+    return out_path
+
+
+def run(packet: Dict[str, Any], output_path: str | Path) -> Dict[str, Any]:
+    saved = generate_pdf_report(packet, output_path)
+    return {"status": "ok", "pdf_path": str(saved)}
