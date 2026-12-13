@@ -54,6 +54,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
     num = plugins.get("numerology") or {}
     med = plugins.get("medical") or {}
     gochara = plugins.get("gochara") or {}
+    remedy = plugins.get("remedy") or {}
     prashna_res = plugins.get("prashna") or {}
     dasha = packet.get("dasha") or {}
     bphs_h = (packet.get("extra") or {}).get("bphs_houses") or {}
@@ -66,13 +67,12 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
     pdf.section_title("1. CLIENT & NATAL PROFILE")
     pdf.set_font("Helvetica", "", 9)
     lagna = d1.get("Lagna") or {}
-    profile_lines = [
+    for line in [
         f"Name: {meta.get('name', 'Client')}   |   DOB/TOB: {meta.get('datetime', '')} ({meta.get('timezone', '')})",
         f"Coordinates: Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
         f"Lagna: {lagna.get('sign', '')} {lagna.get('degree_in_sign', 0.0):.2f} deg   |   Atmakaraka (AK): {ck.get('AK', 'N/A')}   |   Karakamsa (D9): {kk.get('sign', 'N/A')}",
         f"Numerology: Mulank={num.get('psychic_number')} ({num.get('psychic_planet')}), Bhagyank={num.get('destiny_number')} ({num.get('destiny_planet')}), Chaldean Name={num.get('chaldean_name', {}).get('compound')}/{num.get('chaldean_name', {}).get('root')}",
-    ]
-    for line in profile_lines:
+    ]:
         pdf.cell(0, 5.5, _safe(line), new_x="LMARGIN", new_y="NEXT")
 
     pdf.section_title("2. D1 PLANETARY POSITIONS & KP LORDS")
@@ -172,38 +172,64 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path) -> Path
             pdf.cell(w, 5.5, _safe(val), border=1, align="C")
         pdf.ln()
 
-    # ================= PAGE 4: GOCHARA TRANSITS, PRASHNA & BPHS HOUSES =================
+    # ================= PAGE 4: GOCHARA, REMEDIES, PRASHNA & BPHS =================
     pdf.add_page()
-    pdf.section_title("8. LIVE GOCHARA (TRANSIT) & PRASHNA")
-    pdf.set_font("Helvetica", "", 9)
+    pdf.section_title("8. LIVE GOCHARA, REMEDIATION & PRASHNA")
+    pdf.set_font("Helvetica", "", 8.8)
     for alert in (gochara.get("alerts") or ["No major Sade Sati / Ashtama Shani alert."]):
-        pdf.multi_cell(pdf.epw, 5.2, _safe(f"- {alert}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(pdf.epw, 5.0, _safe(f"- {alert}"), new_x="LMARGIN", new_y="NEXT")
+
+    prim = remedy.get("primary_remedy") or {}
+    if prim:
+        pdf.multi_cell(
+            pdf.epw,
+            5.0,
+            _safe(f"- Remedy ({prim.get('lord', '')}): {prim.get('mantra', '')} | Fast: {prim.get('fasting_day', '')}"),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        pdf.multi_cell(
+            pdf.epw,
+            5.0,
+            _safe(f"  Ayurveda Note: {prim.get('ayurveda_note', '')}"),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+    for gc in (remedy.get("gemstone_contraindications") or [])[:4]:
+        pdf.multi_cell(
+            pdf.epw,
+            4.8,
+            _safe(f"  Caution ({gc.get('planet')} - {gc.get('gemstone')}): {gc.get('reason')}"),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+
     if prashna_res.get("status") == "ok":
         pdf.multi_cell(
             pdf.epw,
-            5.2,
+            5.0,
             _safe(f"- Prashna ({prashna_res.get('query_house')}H): {prashna_res.get('verdict')} | KP Sub={prashna_res.get('kp_query_cusp_sub_lord')}"),
             new_x="LMARGIN",
             new_y="NEXT",
         )
 
     pdf.section_title("9. BPHS HOUSE EVALUATIONS")
-    pdf.set_font("Helvetica", "", 8.5)
-    for h_key in ("H1", "H6", "H8", "H10", "H12"):
+    pdf.set_font("Helvetica", "", 8.2)
+    for h_key in ("H1", "H2", "H4", "H5", "H6", "H7", "H8", "H10", "H12"):
         h_data = bphs_h.get(h_key) or {}
         if not h_data:
             continue
-        pdf.set_font("Helvetica", "B", 9)
+        pdf.set_font("Helvetica", "B", 8.5)
         pdf.cell(
             0,
-            6,
+            5.5,
             _safe(f"{h_key} ({h_data.get('sign', '')})  |  Lord: {h_data.get('lord', '')} in {h_data.get('lord_d1_house', '')}H  |  SAV: {h_data.get('sav_bindus', 0)}"),
             new_x="LMARGIN",
             new_y="NEXT",
         )
-        pdf.set_font("Helvetica", "", 8.5)
-        for note in (h_data.get("bphs_notes") or []):
-            pdf.multi_cell(pdf.epw, 5.0, _safe(f"   * {note}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 8.0)
+        for note in (h_data.get("bphs_notes") or [])[:2]:
+            pdf.multi_cell(pdf.epw, 4.6, _safe(f"   * {note}"), new_x="LMARGIN", new_y="NEXT")
 
     pdf.output(str(out_path))
     return out_path

@@ -27,7 +27,7 @@ if not (ROOT_DIR / "core" / "vedic_toolkit").exists():
 from core.chart_packet import build_chart_packet, save_chart_packet
 from core.dasha_engine import run_dashas
 from core.vedic_toolkit import analysis
-from plugins import kp_system, medical_astro, numerology, pdf_exporter, prashna, svg_renderer, transit_gochara
+from plugins import kp_system, medical_astro, numerology, pdf_exporter, prashna, remedy_engine, svg_renderer, transit_gochara
 
 
 def _slugify(value: str) -> str:
@@ -36,25 +36,30 @@ def _slugify(value: str) -> str:
 
 
 def _collect_bphs_houses(packet: Dict[str, Any]) -> Dict[str, Any]:
-    """Auto-discover and run available BPHS house evaluators."""
-    mapping = {
-        "H1": ("bphs_houses.first_house_bphs", ("evaluate_first_house", "evaluate")),
-        "H6": ("bphs_houses.sixth_house_bphs", ("evaluate_sixth_house", "evaluate")),
-        "H8": ("bphs_houses.eighth_house_bphs", ("evaluate_eighth_house", "evaluate")),
-        "H10": ("bphs_houses.tenth_house_bphs", ("evaluate_tenth_house", "evaluate")),
-        "H12": ("bphs_houses.twelfth_house_bphs", ("evaluate_twelfth_house", "evaluate")),
-    }
+    """Auto-discover and run all 12 BPHS house evaluators when present."""
+    house_modules = [
+        ("H1", "bphs_houses.first_house_bphs"),
+        ("H2", "bphs_houses.second_house_bphs"),
+        ("H3", "bphs_houses.third_house_bphs"),
+        ("H4", "bphs_houses.fourth_house_bphs"),
+        ("H5", "bphs_houses.fifth_house_bphs"),
+        ("H6", "bphs_houses.sixth_house_bphs"),
+        ("H7", "bphs_houses.seventh_house_bphs"),
+        ("H8", "bphs_houses.eighth_house_bphs"),
+        ("H9", "bphs_houses.ninth_house_bphs"),
+        ("H10", "bphs_houses.tenth_house_bphs"),
+        ("H11", "bphs_houses.eleventh_house_bphs"),
+        ("H12", "bphs_houses.twelfth_house_bphs"),
+    ]
     results: Dict[str, Any] = {}
-    for key, (mod_name, fn_names) in mapping.items():
+    for key, mod_name in house_modules:
         try:
             mod = importlib.import_module(mod_name)
-            for fn_name in fn_names:
-                fn = getattr(mod, fn_name, None)
-                if callable(fn):
-                    res = fn(packet)
-                    if isinstance(res, dict) and res.get("status") == "ok":
-                        results[key] = res
-                    break
+            fn = getattr(mod, "evaluate", None)
+            if callable(fn):
+                res = fn(packet)
+                if isinstance(res, dict) and res.get("status") == "ok":
+                    results[key] = res
         except Exception:
             continue
     return results
@@ -92,17 +97,18 @@ def main() -> None:
             "query_text": args.prashna_text,
         }
 
+    # Deterministic Dashas & BPHS Houses first so remedies/PDF see full context
+    packet["dasha"] = run_dashas(packet)
+    packet["extra"]["bphs_houses"] = _collect_bphs_houses(packet)
+
     # Plugins (Zero duplicate ephemeris)
     packet["plugins"]["kp"] = kp_system.run(packet)
     packet["plugins"]["numerology"] = numerology.run(packet)
     packet["plugins"]["medical"] = medical_astro.run(packet)
     packet["plugins"]["prashna"] = prashna.run(packet)
     packet["plugins"]["gochara"] = transit_gochara.run(packet)
+    packet["plugins"]["remedy"] = remedy_engine.run(packet)
     packet["plugins"]["svg"] = svg_renderer.run(packet)
-
-    # Deterministic Dashas & BPHS Houses
-    packet["dasha"] = run_dashas(packet)
-    packet["extra"]["bphs_houses"] = _collect_bphs_houses(packet)
 
     slug = _slugify(args.name)
     out_file = Path(args.out) if args.out else (ROOT_DIR / "packets" / f"{slug}_packet.json")
@@ -120,6 +126,7 @@ def main() -> None:
     kp_sub = packet["plugins"]["kp"].get("lagna_sub_lord", "N/A")
     num = packet["plugins"]["numerology"]
     med = packet["plugins"]["medical"]
+    rem = packet["plugins"]["remedy"]
     v_act = (packet.get("dasha", {}).get("vimshottari") or {}).get("active") or {}
     md_lord = (v_act.get("mahadasha") or {}).get("lord", "N/A")
     ad_lord = (v_act.get("antardasha") or {}).get("lord", "N/A")
@@ -137,6 +144,7 @@ def main() -> None:
     print(f" KP Lagna SubLord: {kp_sub}")
     print(f" Active Dasha    : Vimshottari {md_lord}/{ad_lord} | Shoola: {shoola_sign}")
     print(f" Gochara Alerts  : {'; '.join(g_alerts)}")
+    print(f" Remedy MD/Fast  : {rem.get('active_mahadasha_lord')} | {rem.get('primary_remedy', {}).get('fasting_day')}")
     print(
         f" Numerology      : Mulank={num.get('psychic_number')} | Bhagyank={num.get('destiny_number')} | "
         f"Name={num.get('chaldean_name', {}).get('compound')}/{num.get('chaldean_name', {}).get('root')}"
