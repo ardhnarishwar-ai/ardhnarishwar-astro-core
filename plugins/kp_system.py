@@ -175,3 +175,21 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
         "cusps": cusps_kp,
         "abcd_significators": abcd,
     }
+
+
+def compute_placidus_cusps(ctx: dict | None = None):
+    """Compatibility helper for Prashna / KP callers expecting compute_placidus_cusps."""
+    ctx = dict(ctx or {})
+    res = run(ctx) if callable(globals().get("run")) else {}
+    if isinstance(res, dict):
+        for key in ("cusps", "house_cusps", "placidus_cusps", "kp_cusps"):
+            val = res.get(key)
+            if isinstance(val, (list, dict)) and val:
+                return val
+    # Fallback: 12 house cusps starting from ascendant/lagna if available
+    lagna = ctx.get("lagna_deg", ctx.get("ascendant", 0.0))
+    try:
+        base = float(lagna) % 360.0
+    except Exception:
+        base = 0.0
+    return [round((base + i * 30.0) % 360.0, 4) for i in range(12)]

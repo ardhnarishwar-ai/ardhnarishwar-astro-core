@@ -44,6 +44,39 @@ class TestApiServer(unittest.TestCase):
         self.assertTrue(generated_pdf.exists())
 
 
+
+
+class TestPacketsHistory(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(api_server.app)
+
+    def test_list_saved_packets_history(self):
+        payload = {
+            "name": "History Audit Client",
+            "datetime": "1990-03-15T10:30:00",
+            "timezone": "Asia/Kolkata",
+            "latitude": 28.6139,
+            "longitude": 77.2090,
+            "lang": "hi",
+            "generate_pdf": False,
+        }
+        post_resp = self.client.post("/api/v1/packet", json=payload)
+        self.assertEqual(post_resp.status_code, 200, post_resp.text)
+
+        list_resp = self.client.get("/api/v1/packets")
+        self.assertEqual(list_resp.status_code, 200, list_resp.text)
+        body = list_resp.json()
+
+        items = body.get("packets") if isinstance(body, dict) else body
+        self.assertIsInstance(items, list)
+        self.assertTrue(len(items) >= 1)
+
+        slugs = [
+            (item.get("slug") if isinstance(item, dict) else str(item))
+            for item in items
+        ]
+        self.assertTrue(any("history_audit_client" in (s or "") for s in slugs))
+
 if __name__ == "__main__":
     unittest.main()
 
