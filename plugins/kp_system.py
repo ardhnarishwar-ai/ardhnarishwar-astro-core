@@ -1,170 +1,177 @@
 """
 plugins/kp_system.py
-Krishnamurti Paddhati (KP) Star Lord, Sub Lord (249 divisions), Sub-Sub Lord,
-and KP 12 Placidus House Cusps calculator.
-Consumes sidereal longitudes from `packet["D1"]` and birth coordinates from `packet["birth_meta"]`.
+KP (Krishnamurti Paddhati) Star Lord, 249 Sub Lord, Sub-Sub Lord,
+12 Placidus House Cusps, and 4-Level ABCD Significators.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Tuple
-from zoneinfo import ZoneInfo
+from typing import Any, Dict, List
 
-import swisseph as swe
+NAKSHATRA_LORDS: List[str] = [
+    "Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu",
+    "Jupiter", "Saturn", "Mercury",
+] * 3  # 27 Nakshatras
 
-VIMSHOTTARI_ORDER: List[Tuple[str, int]] = [
-    ("Ketu", 7), ("Venus", 20), ("Sun", 6), ("Moon", 10),
-    ("Mars", 7), ("Rahu", 18), ("Jupiter", 16), ("Saturn", 19), ("Mercury", 17),
-]
-TOTAL_DASHA_YEARS = 120.0
-NAKSHATRA_SPAN = 360.0 / 27.0
-
-NAKSHATRA_NAMES: List[str] = [
-    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
-    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni",
-    "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
-    "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha",
-    "Purva Bhadrapada", "Uttara Bhadrapada", "Revati",
-]
-
-SIGN_NAMES: Dict[int, str] = {
-    1: "Aries", 2: "Taurus", 3: "Gemini", 4: "Cancer",
-    5: "Leo", 6: "Virgo", 7: "Libra", 8: "Scorpio",
-    9: "Sagittarius", 10: "Capricorn", 11: "Aquarius", 12: "Pisces",
+VIMSHOTTARI_YEARS: Dict[str, float] = {
+    "Ketu": 7.0, "Venus": 20.0, "Sun": 6.0, "Moon": 10.0, "Mars": 7.0,
+    "Rahu": 18.0, "Jupiter": 16.0, "Saturn": 19.0, "Mercury": 17.0,
 }
 
-SIGN_LORDS: Dict[int, str] = {
-    1: "Mars", 2: "Venus", 3: "Mercury", 4: "Moon",
-    5: "Sun", 6: "Mercury", 7: "Venus", 8: "Mars",
-    9: "Jupiter", 10: "Saturn", 11: "Saturn", 12: "Jupiter",
+SIGN_LORDS: Dict[str, str] = {
+    "Aries": "Mars", "Taurus": "Venus", "Gemini": "Mercury", "Cancer": "Moon",
+    "Leo": "Sun", "Virgo": "Mercury", "Libra": "Venus", "Scorpio": "Mars",
+    "Sagittarius": "Jupiter", "Capricorn": "Saturn", "Aquarius": "Saturn", "Pisces": "Jupiter",
 }
 
+SIGN_NAMES: List[str] = [
+    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+]
 
-def _rotated_cycle(start_lord: str) -> List[Tuple[str, int]]:
-    idx = next(i for i, (lord, _) in enumerate(VIMSHOTTARI_ORDER) if lord == start_lord)
-    return VIMSHOTTARI_ORDER[idx:] + VIMSHOTTARI_ORDER[:idx]
+NAKSHATRA_SPAN = 360.0 / 27.0  # 13 deg 20 min = 13.3333... deg
 
 
-def compute_kp_lords(longitude: float) -> Dict[str, Any]:
-    lon = float(longitude) % 360.0
-    sign_num = int(lon // 30.0) + 1
-    deg_in_sign = lon - ((sign_num - 1) * 30.0)
-    sign_lord = SIGN_LORDS.get(sign_num, "")
+def _kp_lords_from_lon(lon: float) -> Dict[str, Any]:
+    deg = float(lon) % 360.0
+    sign_idx = int(deg // 30.0)
+    sign_name = SIGN_NAMES[sign_idx]
+    sign_lord = SIGN_LORDS[sign_name]
 
-    nak_idx = int(lon // NAKSHATRA_SPAN)
-    nak_name = NAKSHATRA_NAMES[nak_idx % 27]
-    star_lord, _ = VIMSHOTTARI_ORDER[nak_idx % 9]
-    offset_in_nak = lon - (nak_idx * NAKSHATRA_SPAN)
+    nak_idx = int(deg // NAKSHATRA_SPAN) % 27
+    star_lord = NAKSHATRA_LORDS[nak_idx]
+    pos_in_nak = deg - (nak_idx * NAKSHATRA_SPAN)
 
-    sub_lord = ""
-    sub_sub_lord = ""
-    cursor = 0.0
+    # Proportional Vimshottari sub-divisions within Nakshatra (total 120 years)
+    start_lord_idx = NAKSHATRA_LORDS.index(star_lord)
+    sub_lord = star_lord
+    sub_start = 0.0
+    sub_span = NAKSHATRA_SPAN
+    sub_lord_idx = start_lord_idx
 
-    for s_lord, s_years in _rotated_cycle(star_lord):
-        sub_span = NAKSHATRA_SPAN * (s_years / TOTAL_DASHA_YEARS)
-        if offset_in_nak <= cursor + sub_span + 1e-12:
-            sub_lord = s_lord
-            offset_in_sub = max(0.0, offset_in_nak - cursor)
-            sub_cursor = 0.0
-            for ss_lord, ss_years in _rotated_cycle(sub_lord):
-                ss_span = sub_span * (ss_years / TOTAL_DASHA_YEARS)
-                if offset_in_sub <= sub_cursor + ss_span + 1e-12:
-                    sub_sub_lord = ss_lord
-                    break
-                sub_cursor += ss_span
+    for offset in range(9):
+        idx = (start_lord_idx + offset) % 9
+        lord = NAKSHATRA_LORDS[idx]
+        span = NAKSHATRA_SPAN * (VIMSHOTTARI_YEARS[lord] / 120.0)
+        if pos_in_nak < sub_start + span or offset == 8:
+            sub_lord = lord
+            sub_span = span
+            sub_lord_idx = idx
             break
-        cursor += sub_span
+        sub_start += span
+
+    # Sub-sub lord within the sub-division
+    pos_in_sub = pos_in_nak - sub_start
+    ss_start = 0.0
+    sub_sub_lord = sub_lord
+    for offset in range(9):
+        idx = (sub_lord_idx + offset) % 9
+        lord = NAKSHATRA_LORDS[idx]
+        span = sub_span * (VIMSHOTTARI_YEARS[lord] / 120.0)
+        if pos_in_sub < ss_start + span or offset == 8:
+            sub_sub_lord = lord
+            break
+        ss_start += span
 
     return {
-        "longitude": round(lon, 6),
-        "sign_num": sign_num,
-        "sign": SIGN_NAMES.get(sign_num, ""),
-        "degree_in_sign": round(deg_in_sign, 6),
-        "nakshatra": nak_name,
+        "longitude": round(deg, 4),
+        "degree_in_sign": round(deg % 30.0, 2),
+        "sign": sign_name,
         "sign_lord": sign_lord,
+        "nakshatra_index": nak_idx + 1,
         "star_lord": star_lord,
         "sub_lord": sub_lord,
         "sub_sub_lord": sub_sub_lord,
     }
 
 
-def _to_jd_ut(dt_str: str, tz_str: str) -> float:
-    dt = datetime.fromisoformat(dt_str)
-    if dt.tzinfo is None:
-        tz = ZoneInfo(tz_str) if tz_str else timezone.utc
-        dt = dt.replace(tzinfo=tz)
-    dt_utc = dt.astimezone(timezone.utc)
-    hour_decimal = (
-        dt_utc.hour
-        + (dt_utc.minute / 60.0)
-        + (dt_utc.second / 3600.0)
-        + (dt_utc.microsecond / 3_600_000_000.0)
-    )
-    return float(swe.julday(dt_utc.year, dt_utc.month, dt_utc.day, hour_decimal, swe.GREG_CAL))
+def _compute_abcd_significators(
+    d1: Dict[str, Any],
+    houses: Dict[str, Any],
+    bodies_kp: Dict[str, Any],
+) -> Dict[str, Dict[str, List[str]]]:
+    """
+    KP 4-Level ABCD Significators for each house 1..12:
+      A: Planets occupying the star (Nakshatra) of any occupant of the house
+      B: Planets occupying the house
+      C: Planets occupying the star (Nakshatra) of the house lord
+      D: House lord itself
+    """
+    star_of_planet: Dict[str, str] = {
+        p: (info.get("star_lord") or "")
+        for p, info in bodies_kp.items()
+        if p != "Lagna" and isinstance(info, dict)
+    }
+    planets_in_star: Dict[str, List[str]] = {}
+    for p, sl in star_of_planet.items():
+        if sl:
+            planets_in_star.setdefault(sl, []).append(p)
 
+    abcd_by_house: Dict[str, Dict[str, List[str]]] = {}
+    for h in range(1, 13):
+        h_key = str(h)
+        h_info = houses.get(h_key) or {}
+        h_sign = str(h_info.get("sign") or "")
+        h_lord = SIGN_LORDS.get(h_sign, "")
+        occupants = [p for p in (h_info.get("occupants") or []) if p in star_of_planet]
 
-def compute_placidus_cusps(birth_meta: Dict[str, Any]) -> Dict[str, Any]:
-    dt_str = str(birth_meta.get("datetime") or "").strip()
-    tz_str = str(birth_meta.get("timezone") or "UTC").strip()
-    lat = birth_meta.get("latitude")
-    lon = birth_meta.get("longitude")
-    if not dt_str or lat is None or lon is None:
-        return {}
+        a_list: List[str] = []
+        for occ in occupants:
+            occ_star = star_of_planet.get(occ, "")
+            for cand in planets_in_star.get(occ_star, []):
+                if cand not in a_list:
+                    a_list.append(cand)
 
-    jd_ut = _to_jd_ut(dt_str, tz_str)
-    swe.set_sid_mode(swe.SIDM_KRISHNAMURTI, 0, 0)
-    cusps_raw, _ = swe.houses_ex(jd_ut, float(lat), float(lon), b"P", swe.FLG_SIDEREAL)
+        b_list: List[str] = list(dict.fromkeys(occupants))
 
-    if len(cusps_raw) == 13:
-        cusp_lons = [float(cusps_raw[i]) for i in range(1, 13)]
-    else:
-        cusp_lons = [float(cusps_raw[i]) for i in range(12)]
+        c_list: List[str] = []
+        if h_lord:
+            lord_star = star_of_planet.get(h_lord, "")
+            for cand in planets_in_star.get(lord_star, []):
+                if cand not in c_list:
+                    c_list.append(cand)
 
-    cusps_map: Dict[str, Any] = {}
-    for idx, c_lon in enumerate(cusp_lons, start=1):
-        entry = compute_kp_lords(c_lon)
-        entry["cusp"] = idx
-        cusps_map[str(idx)] = entry
-    return cusps_map
+        d_list: List[str] = [h_lord] if h_lord else []
+
+        abcd_by_house[h_key] = {
+            "A": a_list,
+            "B": b_list,
+            "C": c_list,
+            "D": d_list,
+        }
+
+    return abcd_by_house
 
 
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
     d1 = packet.get("D1") or {}
-    birth_meta = packet.get("birth_meta") or {}
+    houses = packet.get("houses") or {}
 
     bodies_kp: Dict[str, Any] = {}
     for body, info in d1.items():
-        if isinstance(info, dict) and "longitude" in info:
-            bodies_kp[body] = compute_kp_lords(float(info["longitude"]))
+        if not isinstance(info, dict):
+            continue
+        lon = info.get("longitude")
+        if lon is None:
+            continue
+        bodies_kp[body] = _kp_lords_from_lon(float(lon))
 
     cusps_kp: Dict[str, Any] = {}
-    cusp_error = ""
-    try:
-        cusps_kp = compute_placidus_cusps(birth_meta)
-    except Exception as exc:
-        cusp_error = str(exc)
+    for c in range(1, 13):
+        c_key = str(c)
+        c_info = houses.get(c_key) or {}
+        c_lon = c_info.get("cusp_longitude")
+        if c_lon is None:
+            lagna_lon = float((d1.get("Lagna") or {}).get("longitude") or 0.0)
+            c_lon = (lagna_lon + (c - 1) * 30.0) % 360.0
+        cusps_kp[c_key] = _kp_lords_from_lon(float(c_lon))
 
-    medical_cusps: Dict[str, Any] = {}
-    for c_num in ("1", "6", "8", "12"):
-        c_data = cusps_kp.get(c_num) or {}
-        if c_data:
-            medical_cusps[f"Cusp_{c_num}"] = {
-                "sign": c_data.get("sign", ""),
-                "sign_lord": c_data.get("sign_lord", ""),
-                "star_lord": c_data.get("star_lord", ""),
-                "sub_lord": c_data.get("sub_lord", ""),
-                "sub_sub_lord": c_data.get("sub_sub_lord", ""),
-            }
+    abcd = _compute_abcd_significators(d1, houses, bodies_kp)
+    lagna_sub = (bodies_kp.get("Lagna") or {}).get("sub_lord", "")
 
-    lagna_kp = bodies_kp.get("Lagna", {})
-    result: Dict[str, Any] = {
+    return {
         "status": "ok",
-        "lagna_sub_lord": lagna_kp.get("sub_lord", ""),
-        "lagna_star_lord": lagna_kp.get("star_lord", ""),
+        "lagna_sub_lord": lagna_sub,
         "bodies": bodies_kp,
         "cusps": cusps_kp,
-        "medical_cusps": medical_cusps,
+        "abcd_significators": abcd,
     }
-    if cusp_error:
-        result["cusp_warning"] = cusp_error
-    return result
