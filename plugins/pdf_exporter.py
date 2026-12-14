@@ -61,6 +61,25 @@ def _resolve_deva_font() -> str | None:
 
 def _safe(text: Any, lang: str = "en", has_deva: bool = False) -> str:
     raw = str(text if text is not None else "")
+        if has_deva and hasattr(pdf, "set_fallback_fonts"):
+            for fb_name, fb_candidates in [
+                ("SysLatin", [
+                    "/system/fonts/Roboto-Regular.ttf",
+                    "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                ]),
+            ]:
+                fb_file = next((p for p in fb_candidates if Path(p).exists()), None)
+                if fb_file:
+                    try:
+                        pdf.add_font(fb_name, "", fb_file)
+                        pdf.add_font(fb_name, "B", fb_file)
+                        pdf.add_font(fb_name, "I", fb_file)
+                        pdf.set_fallback_fonts([fb_name])
+                        break
+                    except Exception:
+                        pass
+
     if lang == "hi" and has_deva:
         if _has_devanagari(raw):
             return raw
@@ -125,6 +144,7 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
     """Render Page 1 as a full-page grand brand introduction cover with large gold logo."""
     meta = packet.get("birth_meta") or {}
     is_hi = lang == "hi"
+    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else font_fam
     pdf.add_page()
 
     # Pure White Studio Canvas
@@ -141,7 +161,7 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
 
     # Top Heritage Tagline
     pdf.set_y(22)
-    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_font(font_fam, "B", 9.5)
     pdf.set_text_color(161, 98, 7)
     top_tag = COVER_HI["top_tagline"] if is_hi else "JYOTISH  |  AYURVEDA  |  ENDOCRINE & NADI DIAGNOSTIC SCIENCE"
     pdf.cell(0, 6, _safe(top_tag), align="C", new_x="LMARGIN", new_y="NEXT")
@@ -153,10 +173,10 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
         pdf.set_y(172)
     else:
         pdf.set_y(95)
-        pdf.set_font("Helvetica", "B", 22)
+        pdf.set_font(font_fam, "B", 22)
         pdf.set_text_color(120, 53, 15)
         pdf.cell(0, 10, "ARDHNARISHWAR", align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font("Helvetica", "B", 13)
+        pdf.set_font(font_fam, "B", 13)
         pdf.set_text_color(161, 98, 7)
         pdf.cell(0, 8, "ASTROMEDICAL SOLUTIONS  |  CONSULTING", align="C", new_x="LMARGIN", new_y="NEXT")
         pdf.set_y(140)
@@ -168,12 +188,12 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
     pdf.ln(6)
 
     # Grand Dossier Title
-    pdf.set_font("Helvetica", "B", 13.5 if is_hi else 14)
+    pdf.set_font(font_fam, "B", 13.5 if is_hi else 14)
     pdf.set_text_color(120, 53, 15)
     rep_title = COVER_HI["report_title"] if is_hi else "CLINICAL ASTROMEDICAL & AYURVEDIC DIAGNOSTIC REPORT"
     pdf.cell(0, 7, _safe(rep_title), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "", 10)
+    pdf.set_font(font_fam, "", 10)
     pdf.set_text_color(51, 65, 85)
     prep_lbl = COVER_HI["prepared_for"] if is_hi else "Prepared Exclusively For:"
     pdf.cell(0, 6, _safe(f"{prep_lbl}  {meta.get('name', 'Valued Client')}"), align="C", new_x="LMARGIN", new_y="NEXT")
@@ -186,25 +206,25 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
     pdf.rect(20, 224, 170, 46, style="DF")
 
     pdf.set_xy(20, 228)
-    pdf.set_font("Helvetica", "B", 10.5)
+    pdf.set_font(font_fam, "B", 10.5)
     pdf.set_text_color(120, 53, 15)
     c_title = COVER_HI["consultant_title"] if is_hi else "S. RAJA  |  Medical Astrologer & Clinical Advisor"
     pdf.cell(170, 6, _safe(c_title), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_x(20)
-    pdf.set_font("Helvetica", "", 8.8)
+    pdf.set_font(font_fam, "", 8.8)
     pdf.set_text_color(30, 41, 59)
     c_sub = COVER_HI["consultant_sub"] if is_hi else "Founder, Ardhnarishwar Astromedical Solutions  |  Expert Consultant, Ask.Ayurveda"
     pdf.cell(170, 5.5, _safe(c_sub), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_x(20)
-    pdf.set_font("Helvetica", "B", 9.0)
+    pdf.set_font(font_fam, "B", 9.0)
     pdf.set_text_color(146, 64, 14)
     c_line = COVER_HI["contact_line"] if is_hi else "www.ardhnarishwar.in   |   WhatsApp & Private Desk: +91-9111855115"
     pdf.cell(170, 6, _safe(c_line), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_x(20)
-    pdf.set_font("Helvetica", "I", 8.0)
+    pdf.set_font(font_fam, "I", 8.0)
     pdf.set_text_color(100, 116, 139)
     e_line = COVER_HI["engine_line"] if is_hi else "Proprietary Multi-System Engine: Parashari  *  KP Sub-Lord  *  Bhrigu Nandi Nadi  *  Tridosha-Endocrine"
     pdf.cell(170, 5, _safe(e_line), align="C", new_x="LMARGIN", new_y="NEXT")
@@ -221,6 +241,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     if not isinstance(vim, dict):
         vim = dasha if isinstance(dasha, dict) else {}
     is_hi = lang == "hi"
+    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else font_fam
 
     pdf.add_page()
 
@@ -246,7 +267,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     else:
         pdf.set_y(22)
 
-    pdf.set_font("Helvetica", "B", 8.8)
+    pdf.set_font(font_fam, "B", 8.8)
     pdf.set_text_color(161, 98, 7)
     ad_sub = COVER_HI["ad_sub"] if is_hi else "PRECISION MEDICAL ASTROLOGY  |  ENDOCRINE & TRIDOSHA DIAGNOSTICS  |  KAPHA-PITTA-VATA ALIGNMENT"
     pdf.cell(0, 5, _safe(ad_sub), align="C", new_x="LMARGIN", new_y="NEXT")
@@ -256,13 +277,13 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     # Ad-style Hero Positioning Banner
     pdf.set_fill_color(120, 53, 15)
     pdf.set_text_color(255, 251, 235)
-    pdf.set_font("Helvetica", "B", 10.5 if is_hi else 11.2)
+    pdf.set_font(font_fam, "B", 10.5 if is_hi else 11.2)
     ad_ban = COVER_HI["ad_banner"] if is_hi else "WHEN STANDARD BLOOD REPORTS MISS THE ROOT CAUSE, YOUR CHART REVEALS IT."
     pdf.cell(0, 9, _safe(ad_ban), fill=True, align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(3)
     pdf.set_text_color(30, 41, 59)
-    pdf.set_font("Helvetica", "", 8.8)
+    pdf.set_font(font_fam, "", 8.8)
     ad_intro = COVER_HI["ad_intro"] if is_hi else (
         "Ardhnarishwar Astromedical Solutions (AMA) bridges classical Parashari, KP Sub-Lord, "
         "Bhrigu Nandi Nadi, and Ayurvedic Tridosha-Endocrine science into a single clinical-grade diagnostic dossier."
@@ -278,7 +299,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     pdf.rect(14, y_box, 182, 76, style="DF")
 
     pdf.set_xy(17, y_box + 3)
-    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_font(font_fam, "B", 9.5)
     pdf.set_text_color(120, 53, 15)
     p_head = COVER_HI["pillars_heading"] if is_hi else "OUR SIGNATURE CLINICAL & ASTROMEDICAL CONSULTATION PILLARS"
     pdf.cell(0, 6, _safe(p_head), new_x="LMARGIN", new_y="NEXT")
@@ -299,11 +320,11 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
         ]
     for title, desc in pillars:
         pdf.set_x(17)
-        pdf.set_font("Helvetica", "B", 8.8)
+        pdf.set_font(font_fam, "B", 8.8)
         pdf.set_text_color(146, 64, 14)
         pdf.cell(0, 5, _safe(f"* {title}"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_x(21)
-        pdf.set_font("Helvetica", "", 8.1)
+        pdf.set_font(font_fam, "", 8.1)
         pdf.set_text_color(51, 65, 85)
         pdf.multi_cell(172, 4.4, _safe(desc), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(0.6)
@@ -317,7 +338,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     pdf.rect(14, y_cli, 182, 46, style="DF")
 
     pdf.set_xy(17, y_cli + 3)
-    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_font(font_fam, "B", 9.5)
     pdf.set_text_color(15, 23, 42)
     d_head = COVER_HI["dossier_heading"] if is_hi else "CONFIDENTIAL CLIENT DIAGNOSTIC DOSSIER"
     pdf.cell(0, 6, _safe(d_head), new_x="LMARGIN", new_y="NEXT")
@@ -341,7 +362,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
             f"Birth Coordinates:  Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
             f"Ascendant (Lagna):  {lagna_sign}   |   Core Prakriti:  {dom_prakriti}   |   Dasha:  {cur_md} {cur_ad}".strip(),
         ]
-    pdf.set_font("Helvetica", "", 8.6)
+    pdf.set_font(font_fam, "", 8.6)
     pdf.set_text_color(30, 41, 59)
     for row in client_rows:
         pdf.set_x(19)
@@ -354,29 +375,29 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     pdf.rect(14, 228, 182, 50, style="DF")
 
     pdf.set_xy(17, 231)
-    pdf.set_font("Helvetica", "B", 10.0)
+    pdf.set_font(font_fam, "B", 10.0)
     pdf.set_text_color(120, 53, 15)
     desk_h = COVER_HI["desk_heading"] if is_hi else "CONSULTANT & PRIVATE BOOKING DESK"
     pdf.cell(0, 6, _safe(desk_h), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "B", 9.2)
+    pdf.set_font(font_fam, "B", 9.2)
     pdf.set_text_color(15, 23, 42)
     c_t = COVER_HI["consultant_title"] if is_hi else "S. RAJA  |  Medical Astrologer & Holistic Clinical Advisor"
     pdf.cell(0, 5.5, _safe(c_t), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "", 8.4)
+    pdf.set_font(font_fam, "", 8.4)
     pdf.set_text_color(51, 65, 85)
     c_s = COVER_HI["consultant_sub"] if is_hi else "Registered Expert Consultant on Ask.Ayurveda  |  Founder, Ardhnarishwar Astromedical Solutions"
     pdf.cell(0, 5, _safe(c_s), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(1)
-    pdf.set_font("Helvetica", "B", 8.8)
+    pdf.set_font(font_fam, "B", 8.8)
     pdf.set_text_color(120, 53, 15)
     c_c = COVER_HI["contact_line"] if is_hi else "Website: www.ardhnarishwar.in   |   Private Consultation & WhatsApp: +91-9111855115"
     pdf.cell(0, 5.5, _safe(c_c), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(1)
-    pdf.set_font("Helvetica", "I", 7.6)
+    pdf.set_font(font_fam, "I", 7.6)
     pdf.set_text_color(71, 85, 105)
     d_n = COVER_HI["desk_note"] if is_hi else "100% Strictly Confidential Clinical-Astromedical Audit. Remedies & Protocols Customized Post 1-on-1 Review."
     pdf.cell(0, 4.5, _safe(d_n), align="C", new_x="LMARGIN", new_y="NEXT")
