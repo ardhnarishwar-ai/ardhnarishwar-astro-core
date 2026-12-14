@@ -1,5 +1,5 @@
 from __future__ import annotations
-from plugins.i18n_hi import SECTION_HEADERS_HI, tr_dosha, tr_planet, tr_sign
+from plugins.i18n_hi import CLINICAL_LABELS_HI, COVER_HI, SECTION_HEADERS_HI, tr_dosha, tr_planet, tr_sign
 """
 plugins/pdf_exporter.py
 Multi-page A4 Client Consultation PDF Report Generator (fpdf2)
@@ -121,9 +121,10 @@ class AstroPDF(FPDF):
 
 
 
-def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
+def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str = "en") -> None:
     """Render Page 1 as a full-page grand brand introduction cover with large gold logo."""
     meta = packet.get("birth_meta") or {}
+    is_hi = lang == "hi"
     pdf.add_page()
 
     # Pure White Studio Canvas
@@ -142,14 +143,8 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None
     pdf.set_y(22)
     pdf.set_font("Helvetica", "B", 9.5)
     pdf.set_text_color(161, 98, 7)
-    pdf.cell(
-        0,
-        6,
-        "JYOTISH  |  AYURVEDA  |  ENDOCRINE & NADI DIAGNOSTIC SCIENCE",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    top_tag = COVER_HI["top_tagline"] if is_hi else "JYOTISH  |  AYURVEDA  |  ENDOCRINE & NADI DIAGNOSTIC SCIENCE"
+    pdf.cell(0, 6, _safe(top_tag), align="C", new_x="LMARGIN", new_y="NEXT")
 
     # Large Centerpiece Gold Embossed Logo (126mm wide, centered at x=42)
     logo_path = _resolve_logo_path()
@@ -173,79 +168,50 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None
     pdf.ln(6)
 
     # Grand Dossier Title
-    pdf.set_font("Helvetica", "B", 14)
+    pdf.set_font("Helvetica", "B", 13.5 if is_hi else 14)
     pdf.set_text_color(120, 53, 15)
-    pdf.cell(
-        0,
-        7,
-        "CLINICAL ASTROMEDICAL & AYURVEDIC DIAGNOSTIC REPORT",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    rep_title = COVER_HI["report_title"] if is_hi else "CLINICAL ASTROMEDICAL & AYURVEDIC DIAGNOSTIC REPORT"
+    pdf.cell(0, 7, _safe(rep_title), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(51, 65, 85)
-    pdf.cell(
-        0,
-        6,
-        f"Prepared Exclusively For:  {meta.get('name', 'Valued Client')}",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    prep_lbl = COVER_HI["prepared_for"] if is_hi else "Prepared Exclusively For:"
+    pdf.cell(0, 6, _safe(f"{prep_lbl}  {meta.get('name', 'Valued Client')}"), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(10)
 
     # Bottom Royal Authority Plate
     pdf.set_fill_color(254, 249, 235)
     pdf.set_draw_color(218, 185, 107)
-    pdf.rect(24, 224, 162, 46, style="DF")
+    pdf.rect(20, 224, 170, 46, style="DF")
 
-    pdf.set_xy(24, 228)
-    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_xy(20, 228)
+    pdf.set_font("Helvetica", "B", 10.5)
     pdf.set_text_color(120, 53, 15)
-    pdf.cell(162, 6, "S. RAJA  |  Medical Astrologer & Clinical Advisor", align="C", new_x="LMARGIN", new_y="NEXT")
+    c_title = COVER_HI["consultant_title"] if is_hi else "S. RAJA  |  Medical Astrologer & Clinical Advisor"
+    pdf.cell(170, 6, _safe(c_title), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_x(24)
-    pdf.set_font("Helvetica", "", 9.2)
+    pdf.set_x(20)
+    pdf.set_font("Helvetica", "", 8.8)
     pdf.set_text_color(30, 41, 59)
-    pdf.cell(
-        162,
-        5.5,
-        "Founder, Ardhnarishwar Astromedical Solutions  |  Expert Consultant, Ask.Ayurveda",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    c_sub = COVER_HI["consultant_sub"] if is_hi else "Founder, Ardhnarishwar Astromedical Solutions  |  Expert Consultant, Ask.Ayurveda"
+    pdf.cell(170, 5.5, _safe(c_sub), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_x(24)
-    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_x(20)
+    pdf.set_font("Helvetica", "B", 9.0)
     pdf.set_text_color(146, 64, 14)
-    pdf.cell(
-        162,
-        6,
-        "www.ardhnarishwar.in   |   WhatsApp & Private Desk: +91-9111855115",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    c_line = COVER_HI["contact_line"] if is_hi else "www.ardhnarishwar.in   |   WhatsApp & Private Desk: +91-9111855115"
+    pdf.cell(170, 6, _safe(c_line), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_x(24)
-    pdf.set_font("Helvetica", "I", 8.2)
+    pdf.set_x(20)
+    pdf.set_font("Helvetica", "I", 8.0)
     pdf.set_text_color(100, 116, 139)
-    pdf.cell(
-        162,
-        5,
-        "Proprietary Multi-System Engine: Parashari  *  KP Sub-Lord  *  Bhrigu Nandi Nadi  *  Tridosha-Endocrine",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    e_line = COVER_HI["engine_line"] if is_hi else "Proprietary Multi-System Engine: Parashari  *  KP Sub-Lord  *  Bhrigu Nandi Nadi  *  Tridosha-Endocrine"
+    pdf.cell(170, 5, _safe(e_line), align="C", new_x="LMARGIN", new_y="NEXT")
 
 
-def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
-    """Render Page 1 as a luxury, ad-style Ardhnarishwar Astromedical Solutions cover."""
+def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str = "en") -> None:
+    """Render Page 2 as a luxury, ad-style Ardhnarishwar Astromedical Solutions dossier cover."""
     meta = packet.get("birth_meta") or {}
     d1 = packet.get("D1") or {}
     med = (packet.get("plugins") or {}).get("medical") or {}
@@ -254,6 +220,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
     vim = dasha.get("vimshottari") if isinstance(dasha, dict) else {}
     if not isinstance(vim, dict):
         vim = dasha if isinstance(dasha, dict) else {}
+    is_hi = lang == "hi"
 
     pdf.add_page()
 
@@ -276,174 +243,143 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
             pdf.set_y(66)
         except Exception:
             pdf.set_y(22)
-            pdf.set_font("Helvetica", "B", 16)
-            pdf.set_text_color(120, 53, 15)
-            pdf.cell(0, 7, "ARDHNARISHWAR ASTROMEDICAL SOLUTIONS", align="C", new_x="LMARGIN", new_y="NEXT")
     else:
         pdf.set_y(22)
-        pdf.set_font("Helvetica", "B", 16)
-        pdf.set_text_color(120, 53, 15)
-        pdf.cell(0, 7, "ARDHNARISHWAR ASTROMEDICAL SOLUTIONS", align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_font("Helvetica", "B", 8.8)
     pdf.set_text_color(161, 98, 7)
-    pdf.cell(
-        0,
-        5,
-        "PRECISION MEDICAL ASTROLOGY  |  ENDOCRINE & TRIDOSHA DIAGNOSTICS  |  KAPHA-PITTA-VATA ALIGNMENT",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    ad_sub = COVER_HI["ad_sub"] if is_hi else "PRECISION MEDICAL ASTROLOGY  |  ENDOCRINE & TRIDOSHA DIAGNOSTICS  |  KAPHA-PITTA-VATA ALIGNMENT"
+    pdf.cell(0, 5, _safe(ad_sub), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.ln(5)
+    pdf.ln(4)
 
     # Ad-style Hero Positioning Banner
     pdf.set_fill_color(120, 53, 15)
     pdf.set_text_color(255, 251, 235)
-    pdf.set_font("Helvetica", "B", 11.5)
-    pdf.cell(
-        0,
-        9,
-        "  WHEN STANDARD BLOOD REPORTS MISS THE ROOT CAUSE, YOUR CHART REVEALS IT.",
-        fill=True,
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    pdf.set_font("Helvetica", "B", 10.5 if is_hi else 11.2)
+    ad_ban = COVER_HI["ad_banner"] if is_hi else "WHEN STANDARD BLOOD REPORTS MISS THE ROOT CAUSE, YOUR CHART REVEALS IT."
+    pdf.cell(0, 9, _safe(ad_ban), fill=True, align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(3)
     pdf.set_text_color(30, 41, 59)
-    pdf.set_font("Helvetica", "", 9.2)
-    pdf.multi_cell(
-        pdf.epw,
-        5.2,
-        _safe(
-            "Ardhnarishwar Astromedical Solutions (AMA) bridges classical Parashari, KP Sub-Lord, "
-            "Bhrigu Nandi Nadi, and Ayurvedic Tridosha-Endocrine science into a single clinical-grade diagnostic dossier."
-        ),
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
+    pdf.set_font("Helvetica", "", 8.8)
+    ad_intro = COVER_HI["ad_intro"] if is_hi else (
+        "Ardhnarishwar Astromedical Solutions (AMA) bridges classical Parashari, KP Sub-Lord, "
+        "Bhrigu Nandi Nadi, and Ayurvedic Tridosha-Endocrine science into a single clinical-grade diagnostic dossier."
     )
+    pdf.multi_cell(pdf.epw, 5.0, _safe(ad_intro), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.ln(4)
+    pdf.ln(3)
 
-    # Two-Column Ad Showcase: Core Diagnostic Pillars & Consultation Domains
+    # Consultation Pillars Box
     pdf.set_fill_color(254, 249, 235)
     pdf.set_draw_color(218, 185, 107)
     y_box = pdf.get_y()
-    pdf.rect(14, y_box, 182, 74, style="DF")
+    pdf.rect(14, y_box, 182, 76, style="DF")
 
     pdf.set_xy(17, y_box + 3)
-    pdf.set_font("Helvetica", "B", 9.8)
+    pdf.set_font("Helvetica", "B", 9.5)
     pdf.set_text_color(120, 53, 15)
-    pdf.cell(0, 6, "OUR SIGNATURE CLINICAL & ASTROMEDICAL CONSULTATION PILLARS", new_x="LMARGIN", new_y="NEXT")
+    p_head = COVER_HI["pillars_heading"] if is_hi else "OUR SIGNATURE CLINICAL & ASTROMEDICAL CONSULTATION PILLARS"
+    pdf.cell(0, 6, _safe(p_head), new_x="LMARGIN", new_y="NEXT")
 
-    pillars = [
-        ("1. Endocrine & Hormonal Root-Cause Audit", "Thyroid, Adrenal, LH/FSH, Pituitary & Metabolic Axis mapping via D1-D9 & Vargottama matrix."),
-        ("2. Ayurvedic Prakriti & Ritu Protocol", "Personalized Vata-Pitta-Kapha stabilization, seasonal regimen & non-invasive tissue-salt guidance."),
-        ("3. Kundli, Chakra & Nadi Alignment", "Targeted planetary & subtle-body balancing for chronic stress, sleep & emotional polarity."),
-        ("4. Career, Wealth & City Suitability", "Astro-locality & Dasha timing analysis for high-stakes business, relocation & life decisions."),
-    ]
-    pdf.set_x(17)
+    if is_hi:
+        pillars = [
+            (COVER_HI["p1_t"], COVER_HI["p1_d"]),
+            (COVER_HI["p2_t"], COVER_HI["p2_d"]),
+            (COVER_HI["p3_t"], COVER_HI["p3_d"]),
+            (COVER_HI["p4_t"], COVER_HI["p4_d"]),
+        ]
+    else:
+        pillars = [
+            ("1. Endocrine & Hormonal Root-Cause Audit", "Thyroid, Adrenal, LH/FSH, Pituitary & Metabolic Axis mapping via D1-D9 & Vargottama matrix."),
+            ("2. Ayurvedic Prakriti & Ritu Protocol", "Personalized Vata-Pitta-Kapha stabilization, seasonal regimen & non-invasive tissue-salt guidance."),
+            ("3. Kundli, Chakra & Nadi Alignment", "Targeted planetary & subtle-body balancing for chronic stress, sleep & emotional polarity."),
+            ("4. Career, Wealth & City Suitability", "Astro-locality & Dasha timing analysis for high-stakes business, relocation & life decisions."),
+        ]
     for title, desc in pillars:
         pdf.set_x(17)
         pdf.set_font("Helvetica", "B", 8.8)
         pdf.set_text_color(146, 64, 14)
-        pdf.cell(0, 5, _safe(f"  * {title}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5, _safe(f"* {title}"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_x(21)
-        pdf.set_font("Helvetica", "", 8.2)
+        pdf.set_font("Helvetica", "", 8.1)
         pdf.set_text_color(51, 65, 85)
         pdf.multi_cell(172, 4.4, _safe(desc), new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(0.8)
+        pdf.ln(0.6)
 
-    pdf.set_y(y_box + 79)
+    pdf.set_y(y_box + 80)
 
     # Confidential Client Dossier Card
     pdf.set_fill_color(248, 250, 252)
     pdf.set_draw_color(148, 163, 184)
     y_cli = pdf.get_y()
-    pdf.rect(14, y_cli, 182, 48, style="DF")
+    pdf.rect(14, y_cli, 182, 46, style="DF")
 
     pdf.set_xy(17, y_cli + 3)
-    pdf.set_font("Helvetica", "B", 9.8)
+    pdf.set_font("Helvetica", "B", 9.5)
     pdf.set_text_color(15, 23, 42)
-    pdf.cell(0, 6, "CONFIDENTIAL CLIENT DIAGNOSTIC DOSSIER", new_x="LMARGIN", new_y="NEXT")
+    d_head = COVER_HI["dossier_heading"] if is_hi else "CONFIDENTIAL CLIENT DIAGNOSTIC DOSSIER"
+    pdf.cell(0, 6, _safe(d_head), new_x="LMARGIN", new_y="NEXT")
 
-    lagna_sign = (d1.get("Lagna") or {}).get("sign", "N/A")
-    dom_prakriti = prak.get("dominant", "N/A")
-    cur_md = vim.get("current_mahadasha") or vim.get("mahadasha") or "Active"
-    cur_ad = vim.get("current_antardasha") or vim.get("antardasha") or ""
+    lagna_sign = tr_sign((d1.get("Lagna") or {}).get("sign", "N/A"), lang)
+    dom_prakriti = tr_dosha(prak.get("dominant", "N/A"), lang)
+    cur_md = tr_planet(vim.get("current_mahadasha") or vim.get("mahadasha") or "Active", lang)
+    cur_ad = tr_planet(vim.get("current_antardasha") or vim.get("antardasha") or "", lang)
 
-    client_rows = [
-        f"Prepared Exclusively For:  {meta.get('name', 'Valued Client')}",
-        f"Birth Date & Rectified Time:  {meta.get('datetime', 'N/A')} ({meta.get('timezone', 'Asia/Kolkata')})",
-        f"Birth Coordinates:  Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
-        f"Ascendant (Lagna):  {lagna_sign}   |   Core Prakriti:  {dom_prakriti}   |   Dasha:  {cur_md} {cur_ad}".strip(),
-    ]
-    pdf.set_font("Helvetica", "", 8.8)
+    if is_hi:
+        client_rows = [
+            f"जातक का नाम:  {meta.get('name', 'Client')}",
+            f"जन्म तिथि एवं संशोधित समय:  {meta.get('datetime', 'N/A')} ({meta.get('timezone', 'Asia/Kolkata')})",
+            f"जन्म स्थान निर्देशांक:  अक्षांश {meta.get('latitude', '')}, देशांतर {meta.get('longitude', '')}",
+            f"लग्न:  {lagna_sign}   |   मुख्य प्रकृति:  {dom_prakriti}   |   दशा:  {cur_md} {cur_ad}".strip(),
+        ]
+    else:
+        client_rows = [
+            f"Prepared Exclusively For:  {meta.get('name', 'Valued Client')}",
+            f"Birth Date & Rectified Time:  {meta.get('datetime', 'N/A')} ({meta.get('timezone', 'Asia/Kolkata')})",
+            f"Birth Coordinates:  Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
+            f"Ascendant (Lagna):  {lagna_sign}   |   Core Prakriti:  {dom_prakriti}   |   Dasha:  {cur_md} {cur_ad}".strip(),
+        ]
+    pdf.set_font("Helvetica", "", 8.6)
     pdf.set_text_color(30, 41, 59)
     for row in client_rows:
         pdf.set_x(19)
-        pdf.cell(0, 5.4, _safe(row), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5.2, _safe(row), new_x="LMARGIN", new_y="NEXT")
 
     # Bottom Consultant & Booking Call-to-Action Card
-    pdf.set_y(226)
+    pdf.set_y(228)
     pdf.set_fill_color(254, 243, 199)
     pdf.set_draw_color(180, 134, 42)
-    pdf.rect(14, 226, 182, 52, style="DF")
+    pdf.rect(14, 228, 182, 50, style="DF")
 
-    pdf.set_xy(17, 229)
-    pdf.set_font("Helvetica", "B", 10.5)
+    pdf.set_xy(17, 231)
+    pdf.set_font("Helvetica", "B", 10.0)
     pdf.set_text_color(120, 53, 15)
-    pdf.cell(0, 6, "CONSULTANT & PRIVATE BOOKING DESK", align="C", new_x="LMARGIN", new_y="NEXT")
+    desk_h = COVER_HI["desk_heading"] if is_hi else "CONSULTANT & PRIVATE BOOKING DESK"
+    pdf.cell(0, 6, _safe(desk_h), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_font("Helvetica", "B", 9.2)
     pdf.set_text_color(15, 23, 42)
-    pdf.cell(
-        0,
-        5.5,
-        "S. RAJA  |  Medical Astrologer & Holistic Clinical Advisor",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    c_t = COVER_HI["consultant_title"] if is_hi else "S. RAJA  |  Medical Astrologer & Holistic Clinical Advisor"
+    pdf.cell(0, 5.5, _safe(c_t), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_font("Helvetica", "", 8.4)
     pdf.set_text_color(51, 65, 85)
-    pdf.cell(
-        0,
-        5,
-        "Registered Expert Consultant on Ask.Ayurveda  |  Founder, Ardhnarishwar Astromedical Solutions",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    c_s = COVER_HI["consultant_sub"] if is_hi else "Registered Expert Consultant on Ask.Ayurveda  |  Founder, Ardhnarishwar Astromedical Solutions"
+    pdf.cell(0, 5, _safe(c_s), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.ln(1.5)
-    pdf.set_font("Helvetica", "B", 9.0)
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "B", 8.8)
     pdf.set_text_color(120, 53, 15)
-    pdf.cell(
-        0,
-        5.5,
-        "Website: www.ardhnarishwar.in   |   Private Consultation & WhatsApp: +91-9111855115",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    c_c = COVER_HI["contact_line"] if is_hi else "Website: www.ardhnarishwar.in   |   Private Consultation & WhatsApp: +91-9111855115"
+    pdf.cell(0, 5.5, _safe(c_c), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    pdf.ln(1.5)
-    pdf.set_font("Helvetica", "I", 7.8)
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "I", 7.6)
     pdf.set_text_color(71, 85, 105)
-    pdf.cell(
-        0,
-        4.5,
-        "100% Strictly Confidential Clinical-Astromedical Audit. Remedies & Protocols Customized Post 1-on-1 Review.",
-        align="C",
-        new_x="LMARGIN",
-        new_y="NEXT",
-    )
+    d_n = COVER_HI["desk_note"] if is_hi else "100% Strictly Confidential Clinical-Astromedical Audit. Remedies & Protocols Customized Post 1-on-1 Review."
+    pdf.cell(0, 4.5, _safe(d_n), align="C", new_x="LMARGIN", new_y="NEXT")
 
 
 def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: str = "en") -> Path:
@@ -467,8 +403,8 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         return _orig_set_font(f_name, style, size)
     pdf.set_font = _smart_font
     pdf.set_auto_page_break(auto=True, margin=15)
-    _render_grand_logo_intro_page(pdf, packet)
-    _render_branded_cover_page(pdf, packet)
+    _render_grand_logo_intro_page(pdf, packet, lang=lang)
+    _render_branded_cover_page(pdf, packet, lang=lang)
     pdf.add_page()
 
     muhurta_data = (packet.get("plugins") or {}).get("muhurta") or {}
@@ -680,7 +616,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
 
     # ================= PAGE 1: NATAL & PLANETARY POSITIONS =================
     pdf.add_page()
-    pdf.section_title("1. CLIENT & NATAL PROFILE")
+    pdf.section_title(SECTION_HEADERS_HI["client_profile"] if lang == "hi" else "1. CLIENT & NATAL PROFILE")
     pdf.set_font("Helvetica", "", 9)
     lagna = d1.get("Lagna") or {}
     for line in [
@@ -691,7 +627,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
     ]:
         pdf.cell(0, 5.5, _safe(line), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.section_title("2. D1 PLANETARY POSITIONS & KP LORDS")
+    pdf.section_title(SECTION_HEADERS_HI["d1_planets"] if lang == "hi" else "2. D1 PLANETARY POSITIONS & KP LORDS")
     pdf.set_font("Helvetica", "B", 8)
     for h_text, w in [("Body", 22), ("Sign", 24), ("Deg", 16), ("Retro", 13), ("Sign Lord", 24), ("Star Lord", 24), ("Sub Lord", 24), ("Sub-Sub", 24)]:
         pdf.cell(w, 6, h_text, border=1, align="C")
@@ -710,7 +646,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
             pdf.cell(w, 5.5, _safe(val), border=1, align="C")
         pdf.ln()
 
-    pdf.section_title("3. SARVASHTAKAVARGA (SAV BY RASHI 1-12)")
+    pdf.section_title(SECTION_HEADERS_HI["sav_grid"] if lang == "hi" else "3. SARVASHTAKAVARGA (SAV BY RASHI 1-12)")
     pdf.set_font("Helvetica", "B", 8)
     for s in range(1, 13):
         pdf.cell(15.8, 6, f"R{s}", border=1, align="C")
@@ -722,7 +658,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
 
     # ================= PAGE 2: ASTROMEDICAL & KP CUSPS =================
     pdf.add_page()
-    pdf.section_title("4. ASTROMEDICAL & AYURVEDIC DIAGNOSTICS")
+    pdf.section_title(SECTION_HEADERS_HI["medical_diag"] if lang == "hi" else "4. ASTROMEDICAL & AYURVEDIC DIAGNOSTICS")
     pdf.set_font("Helvetica", "", 9)
     prakriti = med.get("prakriti_dosha") or {}
     ayu = med.get("ayu_estimates") or {}
@@ -752,20 +688,20 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
     if c_yogas:
         pdf.ln(1)
         pdf.set_font("Helvetica", "B", 8.5)
-        pdf.cell(0, 5.2, _safe("Clinical Yogas & Parashari Drishti Findings:"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5.2, _safe(CLINICAL_LABELS_HI["clinical_yogas"] if lang == "hi" else "Clinical Yogas & Parashari Drishti Findings:"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 8.2)
         for cy in c_yogas[:4]:
             pdf.multi_cell(pdf.epw, 4.8, _safe(f"  - {cy.get('name', '')} [{cy.get('mechanism', '')}]: {cy.get('clinical_impact', '')}"), new_x="LMARGIN", new_y="NEXT")
     if glands:
         pdf.ln(1)
         pdf.set_font("Helvetica", "B", 8.5)
-        pdf.cell(0, 5.2, _safe("Endocrine Gland & Organ-House Audit:"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5.2, _safe(CLINICAL_LABELS_HI["endocrine_audit"] if lang == "hi" else "Endocrine Gland & Organ-House Audit:"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 8.2)
         for gl in glands[:4]:
             drivers = ", ".join(gl.get("drivers") or [])
             pdf.multi_cell(pdf.epw, 4.8, _safe(f"  - {gl.get('gland', '')} ({gl.get('house', '')}H | {gl.get('severity', '')} | Drivers: {drivers}): {gl.get('mechanism', '')}"), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.section_title("5. ISHTA & KASHTA PHALA (0-60 SCALE)")
+    pdf.section_title(SECTION_HEADERS_HI["ishta_kashta"] if lang == "hi" else "5. ISHTA & KASHTA PHALA (0-60 SCALE)")
     pdf.set_font("Helvetica", "B", 8)
     for col, w in [("Planet", 28), ("Uccha Bala", 30), ("Cheshta Bala", 30), ("Ishta Phala", 32), ("Kashta Phala", 32), ("Net Score", 30)]:
         pdf.cell(w, 6, col, border=1, align="C")
@@ -779,7 +715,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
             pdf.cell(w, 5.5, _safe(val), border=1, align="C")
         pdf.ln()
 
-    pdf.section_title("6. KP 12 PLACIDUS HOUSE CUSPS")
+    pdf.section_title(SECTION_HEADERS_HI["kp_cusps"] if lang == "hi" else "6. KP 12 PLACIDUS HOUSE CUSPS")
     pdf.set_font("Helvetica", "B", 8)
     for col, w in [("Cusp", 18), ("Sign", 28), ("Deg", 18), ("Sign Lord", 30), ("Star Lord", 30), ("Sub Lord", 30), ("Sub-Sub", 30)]:
         pdf.cell(w, 6, col, border=1, align="C")
@@ -797,7 +733,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
 
     # ================= PAGE 3: VIMSHOTTARI & SHOOLA DASHAS =================
     pdf.add_page()
-    pdf.section_title("7. ACTIVE VIMSHOTTARI & SHOOLA DASHA TIMELINE")
+    pdf.section_title(SECTION_HEADERS_HI["dasha_varsha"] if lang == "hi" else "7. ACTIVE VIMSHOTTARI & SHOOLA DASHA TIMELINE")
     pdf.set_font("Helvetica", "", 9)
     vim = dasha.get("vimshottari") or {}
     shoola = dasha.get("shoola") or {}
@@ -820,7 +756,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
 
     # ================= PAGE 4: GOCHARA, REMEDIES, PRASHNA & BPHS =================
     pdf.add_page()
-    pdf.section_title("8. LIVE GOCHARA, REMEDIATION & PRASHNA")
+    pdf.section_title(SECTION_HEADERS_HI["gochara_remedy"] if lang == "hi" else "8. LIVE GOCHARA, REMEDIATION & PRASHNA")
     pdf.set_font("Helvetica", "", 8.8)
     for alert in (gochara.get("alerts") or ["No major Sade Sati / Ashtama Shani alert."]):
         pdf.multi_cell(pdf.epw, 5.0, _safe(f"- {alert}"), new_x="LMARGIN", new_y="NEXT")
@@ -859,7 +795,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
             new_y="NEXT",
         )
 
-    pdf.section_title("9. BPHS HOUSE EVALUATIONS")
+    pdf.section_title(SECTION_HEADERS_HI["bphs_houses"] if lang == "hi" else "9. BPHS HOUSE EVALUATIONS")
     pdf.set_font("Helvetica", "", 8.2)
     for h_key in ("H1", "H2", "H4", "H5", "H6", "H7", "H8", "H10", "H12"):
         h_data = bphs_h.get(h_key) or {}
