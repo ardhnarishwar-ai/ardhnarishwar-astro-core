@@ -61,24 +61,24 @@ def _resolve_deva_font() -> str | None:
 
 def _safe(text: Any, lang: str = "en", has_deva: bool = False) -> str:
     raw = str(text if text is not None else "")
-        if has_deva and hasattr(pdf, "set_fallback_fonts"):
-            for fb_name, fb_candidates in [
-                ("SysLatin", [
-                    "/system/fonts/Roboto-Regular.ttf",
-                    "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                ]),
-            ]:
-                fb_file = next((p for p in fb_candidates if Path(p).exists()), None)
-                if fb_file:
-                    try:
-                        pdf.add_font(fb_name, "", fb_file)
-                        pdf.add_font(fb_name, "B", fb_file)
-                        pdf.add_font(fb_name, "I", fb_file)
-                        pdf.set_fallback_fonts([fb_name])
-                        break
-                    except Exception:
-                        pass
+    if has_deva and hasattr(pdf, "set_fallback_fonts"):
+        for fb_name, fb_candidates in [
+            ("SysLatin", [
+                "/system/fonts/Roboto-Regular.ttf",
+                "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]),
+        ]:
+            fb_file = next((p for p in fb_candidates if Path(p).exists()), None)
+            if fb_file:
+                try:
+                    pdf.add_font(fb_name, "", fb_file)
+                    pdf.add_font(fb_name, "B", fb_file)
+                    pdf.add_font(fb_name, "I", fb_file)
+                    pdf.set_fallback_fonts([fb_name])
+                    break
+                except Exception:
+                    pass
 
     if lang == "hi" and has_deva:
         if _has_devanagari(raw):
