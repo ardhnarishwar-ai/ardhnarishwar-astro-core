@@ -11,6 +11,19 @@ from typing import Any, Dict
 
 from fpdf import FPDF
 
+try:
+    import fpdf.image_parsing as _fpdf_img_parse
+    _orig_is_iccp_valid = _fpdf_img_parse.is_iccp_valid
+    def _safe_is_iccp_valid(iccp, filename):
+        try:
+            return _orig_is_iccp_valid(iccp, filename)
+        except Exception:
+            return False
+    _fpdf_img_parse.is_iccp_valid = _safe_is_iccp_valid
+except Exception:
+    pass
+
+
 
 
 HI_LABELS = {
