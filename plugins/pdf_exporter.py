@@ -144,7 +144,7 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
     """Render Page 1 as a full-page grand brand introduction cover with large gold logo."""
     meta = packet.get("birth_meta") or {}
     is_hi = lang == "hi"
-    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else font_fam
+    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
     pdf.add_page()
 
     # Pure White Studio Canvas
@@ -241,7 +241,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     if not isinstance(vim, dict):
         vim = dasha if isinstance(dasha, dict) else {}
     is_hi = lang == "hi"
-    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else font_fam
+    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
 
     pdf.add_page()
 
