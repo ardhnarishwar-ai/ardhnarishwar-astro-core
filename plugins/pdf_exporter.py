@@ -67,6 +67,7 @@ def _safe_latin(text: Any) -> str:
 def _resolve_logo_path() -> str | None:
     root = Path(__file__).resolve().parent.parent
     candidates = [
+        root / "assets" / "logo_full.png",
         root / "assets" / "logo.png",
         root / "assets" / "logo.jpg",
         root / "assets" / "ama_logo.png",
@@ -104,6 +105,130 @@ class AstroPDF(FPDF):
         self.set_text_color(15, 23, 42)
         self.ln(1.5)
 
+
+
+
+def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
+    """Render Page 1 as a full-page grand brand introduction cover with large gold logo."""
+    meta = packet.get("birth_meta") or {}
+    pdf.add_page()
+
+    # Pure White Studio Canvas
+    pdf.set_fill_color(255, 255, 255)
+    pdf.rect(0, 0, 210, 297, style="F")
+
+    # Double Antique Metallic Gold Border Frame
+    pdf.set_draw_color(180, 134, 42)
+    pdf.set_line_width(1.0)
+    pdf.rect(9, 9, 192, 279)
+    pdf.set_draw_color(218, 185, 107)
+    pdf.set_line_width(0.35)
+    pdf.rect(12.5, 12.5, 185, 272)
+
+    # Top Heritage Tagline
+    pdf.set_y(22)
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_text_color(161, 98, 7)
+    pdf.cell(
+        0,
+        6,
+        "JYOTISH  |  AYURVEDA  |  ENDOCRINE & NADI DIAGNOSTIC SCIENCE",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    # Large Centerpiece Gold Embossed Logo (126mm wide, centered at x=42)
+    logo_path = _resolve_logo_path()
+    if logo_path:
+        pdf.image(logo_path, x=42, y=38, w=126)
+        pdf.set_y(172)
+    else:
+        pdf.set_y(95)
+        pdf.set_font("Helvetica", "B", 22)
+        pdf.set_text_color(120, 53, 15)
+        pdf.cell(0, 10, "ARDHNARISHWAR", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.set_text_color(161, 98, 7)
+        pdf.cell(0, 8, "ASTROMEDICAL SOLUTIONS  |  CONSULTING", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_y(140)
+
+    # Gold Divider Line
+    pdf.set_draw_color(180, 134, 42)
+    pdf.set_line_width(0.5)
+    pdf.line(45, pdf.get_y(), 165, pdf.get_y())
+    pdf.ln(6)
+
+    # Grand Dossier Title
+    pdf.set_font("Helvetica", "B", 14)
+    pdf.set_text_color(120, 53, 15)
+    pdf.cell(
+        0,
+        7,
+        "CLINICAL ASTROMEDICAL & AYURVEDIC DIAGNOSTIC REPORT",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.set_font("Helvetica", "", 10)
+    pdf.set_text_color(51, 65, 85)
+    pdf.cell(
+        0,
+        6,
+        f"Prepared Exclusively For:  {meta.get('name', 'Valued Client')}",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(10)
+
+    # Bottom Royal Authority Plate
+    pdf.set_fill_color(254, 249, 235)
+    pdf.set_draw_color(218, 185, 107)
+    pdf.rect(24, 224, 162, 46, style="DF")
+
+    pdf.set_xy(24, 228)
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_text_color(120, 53, 15)
+    pdf.cell(162, 6, "S. RAJA  |  Medical Astrologer & Clinical Advisor", align="C", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_x(24)
+    pdf.set_font("Helvetica", "", 9.2)
+    pdf.set_text_color(30, 41, 59)
+    pdf.cell(
+        162,
+        5.5,
+        "Founder, Ardhnarishwar Astromedical Solutions  |  Expert Consultant, Ask.Ayurveda",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.set_x(24)
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_text_color(146, 64, 14)
+    pdf.cell(
+        162,
+        6,
+        "www.ardhnarishwar.in   |   WhatsApp & Private Desk: +91-9111855115",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.set_x(24)
+    pdf.set_font("Helvetica", "I", 8.2)
+    pdf.set_text_color(100, 116, 139)
+    pdf.cell(
+        162,
+        5,
+        "Proprietary Multi-System Engine: Parashari  *  KP Sub-Lord  *  Bhrigu Nandi Nadi  *  Tridosha-Endocrine",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
 
 
 def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
@@ -329,6 +454,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         return _orig_set_font(f_name, style, size)
     pdf.set_font = _smart_font
     pdf.set_auto_page_break(auto=True, margin=15)
+    _render_grand_logo_intro_page(pdf, packet)
     _render_branded_cover_page(pdf, packet)
     pdf.add_page()
 
