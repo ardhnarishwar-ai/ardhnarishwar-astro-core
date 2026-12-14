@@ -63,6 +63,23 @@ def _safe_latin(text: Any) -> str:
     return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1")
 
 
+
+def _resolve_logo_path() -> str | None:
+    root = Path(__file__).resolve().parent.parent
+    candidates = [
+        root / "assets" / "logo.png",
+        root / "assets" / "logo.jpg",
+        root / "assets" / "ama_logo.png",
+        root / "assets" / "ardhnarishwar_logo.png",
+        root / "web" / "logo.png",
+        root / "web" / "assets" / "logo.png",
+    ]
+    for c in candidates:
+        if c.exists() and c.stat().st_size > 1000:
+            return str(c)
+    return None
+
+
 class AstroPDF(FPDF):
     def header(self) -> None:
         self.set_font("Helvetica", "B", 11)
@@ -88,6 +105,209 @@ class AstroPDF(FPDF):
         self.ln(1.5)
 
 
+
+def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any]) -> None:
+    """Render Page 1 as a luxury, ad-style Ardhnarishwar Astromedical Solutions cover."""
+    meta = packet.get("birth_meta") or {}
+    d1 = packet.get("D1") or {}
+    med = (packet.get("plugins") or {}).get("medical") or {}
+    prak = med.get("prakriti_dosha") or {}
+    dasha = packet.get("dasha") or {}
+    vim = dasha.get("vimshottari") if isinstance(dasha, dict) else {}
+    if not isinstance(vim, dict):
+        vim = dasha if isinstance(dasha, dict) else {}
+
+    pdf.add_page()
+
+    # Outer & inner luxury antique-gold frame
+    pdf.set_draw_color(180, 134, 42)
+    pdf.set_line_width(0.8)
+    pdf.rect(8, 8, 194, 281)
+    pdf.set_draw_color(218, 185, 107)
+    pdf.set_line_width(0.3)
+    pdf.rect(11, 11, 188, 275)
+
+    # Top Pure White Studio Header for Gold Embossed Logo
+    pdf.set_fill_color(255, 255, 255)
+    pdf.rect(12, 12, 186, 60, style="F")
+
+    logo_path = _resolve_logo_path()
+    if logo_path:
+        try:
+            pdf.image(logo_path, x=79, y=13, w=52)
+            pdf.set_y(66)
+        except Exception:
+            pdf.set_y(22)
+            pdf.set_font("Helvetica", "B", 16)
+            pdf.set_text_color(120, 53, 15)
+            pdf.cell(0, 7, "ARDHNARISHWAR ASTROMEDICAL SOLUTIONS", align="C", new_x="LMARGIN", new_y="NEXT")
+    else:
+        pdf.set_y(22)
+        pdf.set_font("Helvetica", "B", 16)
+        pdf.set_text_color(120, 53, 15)
+        pdf.cell(0, 7, "ARDHNARISHWAR ASTROMEDICAL SOLUTIONS", align="C", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font("Helvetica", "B", 8.8)
+    pdf.set_text_color(161, 98, 7)
+    pdf.cell(
+        0,
+        5,
+        "PRECISION MEDICAL ASTROLOGY  |  ENDOCRINE & TRIDOSHA DIAGNOSTICS  |  KAPHA-PITTA-VATA ALIGNMENT",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(5)
+
+    # Ad-style Hero Positioning Banner
+    pdf.set_fill_color(120, 53, 15)
+    pdf.set_text_color(255, 251, 235)
+    pdf.set_font("Helvetica", "B", 11.5)
+    pdf.cell(
+        0,
+        9,
+        "  WHEN STANDARD BLOOD REPORTS MISS THE ROOT CAUSE, YOUR CHART REVEALS IT.",
+        fill=True,
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(3)
+    pdf.set_text_color(30, 41, 59)
+    pdf.set_font("Helvetica", "", 9.2)
+    pdf.multi_cell(
+        pdf.epw,
+        5.2,
+        _safe(
+            "Ardhnarishwar Astromedical Solutions (AMA) bridges classical Parashari, KP Sub-Lord, "
+            "Bhrigu Nandi Nadi, and Ayurvedic Tridosha-Endocrine science into a single clinical-grade diagnostic dossier."
+        ),
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(4)
+
+    # Two-Column Ad Showcase: Core Diagnostic Pillars & Consultation Domains
+    pdf.set_fill_color(254, 249, 235)
+    pdf.set_draw_color(218, 185, 107)
+    y_box = pdf.get_y()
+    pdf.rect(14, y_box, 182, 74, style="DF")
+
+    pdf.set_xy(17, y_box + 3)
+    pdf.set_font("Helvetica", "B", 9.8)
+    pdf.set_text_color(120, 53, 15)
+    pdf.cell(0, 6, "OUR SIGNATURE CLINICAL & ASTROMEDICAL CONSULTATION PILLARS", new_x="LMARGIN", new_y="NEXT")
+
+    pillars = [
+        ("1. Endocrine & Hormonal Root-Cause Audit", "Thyroid, Adrenal, LH/FSH, Pituitary & Metabolic Axis mapping via D1-D9 & Vargottama matrix."),
+        ("2. Ayurvedic Prakriti & Ritu Protocol", "Personalized Vata-Pitta-Kapha stabilization, seasonal regimen & non-invasive tissue-salt guidance."),
+        ("3. Kundli, Chakra & Nadi Alignment", "Targeted planetary & subtle-body balancing for chronic stress, sleep & emotional polarity."),
+        ("4. Career, Wealth & City Suitability", "Astro-locality & Dasha timing analysis for high-stakes business, relocation & life decisions."),
+    ]
+    pdf.set_x(17)
+    for title, desc in pillars:
+        pdf.set_x(17)
+        pdf.set_font("Helvetica", "B", 8.8)
+        pdf.set_text_color(146, 64, 14)
+        pdf.cell(0, 5, _safe(f"  * {title}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_x(21)
+        pdf.set_font("Helvetica", "", 8.2)
+        pdf.set_text_color(51, 65, 85)
+        pdf.multi_cell(172, 4.4, _safe(desc), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(0.8)
+
+    pdf.set_y(y_box + 79)
+
+    # Confidential Client Dossier Card
+    pdf.set_fill_color(248, 250, 252)
+    pdf.set_draw_color(148, 163, 184)
+    y_cli = pdf.get_y()
+    pdf.rect(14, y_cli, 182, 48, style="DF")
+
+    pdf.set_xy(17, y_cli + 3)
+    pdf.set_font("Helvetica", "B", 9.8)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(0, 6, "CONFIDENTIAL CLIENT DIAGNOSTIC DOSSIER", new_x="LMARGIN", new_y="NEXT")
+
+    lagna_sign = (d1.get("Lagna") or {}).get("sign", "N/A")
+    dom_prakriti = prak.get("dominant", "N/A")
+    cur_md = vim.get("current_mahadasha") or vim.get("mahadasha") or "Active"
+    cur_ad = vim.get("current_antardasha") or vim.get("antardasha") or ""
+
+    client_rows = [
+        f"Prepared Exclusively For:  {meta.get('name', 'Valued Client')}",
+        f"Birth Date & Rectified Time:  {meta.get('datetime', 'N/A')} ({meta.get('timezone', 'Asia/Kolkata')})",
+        f"Birth Coordinates:  Lat {meta.get('latitude', '')}, Lon {meta.get('longitude', '')}",
+        f"Ascendant (Lagna):  {lagna_sign}   |   Core Prakriti:  {dom_prakriti}   |   Dasha:  {cur_md} {cur_ad}".strip(),
+    ]
+    pdf.set_font("Helvetica", "", 8.8)
+    pdf.set_text_color(30, 41, 59)
+    for row in client_rows:
+        pdf.set_x(19)
+        pdf.cell(0, 5.4, _safe(row), new_x="LMARGIN", new_y="NEXT")
+
+    # Bottom Consultant & Booking Call-to-Action Card
+    pdf.set_y(226)
+    pdf.set_fill_color(254, 243, 199)
+    pdf.set_draw_color(180, 134, 42)
+    pdf.rect(14, 226, 182, 52, style="DF")
+
+    pdf.set_xy(17, 229)
+    pdf.set_font("Helvetica", "B", 10.5)
+    pdf.set_text_color(120, 53, 15)
+    pdf.cell(0, 6, "CONSULTANT & PRIVATE BOOKING DESK", align="C", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(
+        0,
+        5.5,
+        "S. RAJA  |  Medical Astrologer & Holistic Clinical Advisor",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(51, 65, 85)
+    pdf.cell(
+        0,
+        5,
+        "Registered Expert Consultant on Ask.Ayurveda  |  Founder, Ardhnarishwar Astromedical Solutions",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(1.5)
+    pdf.set_font("Helvetica", "B", 9.0)
+    pdf.set_text_color(120, 53, 15)
+    pdf.cell(
+        0,
+        5.5,
+        "Website: www.ardhnarishwar.in   |   Private Consultation & WhatsApp: +91-9111855115",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+    pdf.ln(1.5)
+    pdf.set_font("Helvetica", "I", 7.8)
+    pdf.set_text_color(71, 85, 105)
+    pdf.cell(
+        0,
+        4.5,
+        "100% Strictly Confidential Clinical-Astromedical Audit. Remedies & Protocols Customized Post 1-on-1 Review.",
+        align="C",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+
+
 def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: str = "en") -> Path:
     # ==================== PAGE 4 ADD-ONS: MUHURTA & COMPATIBILITY ====================
     out_path = Path(output_path).expanduser().resolve()
@@ -109,6 +329,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         return _orig_set_font(f_name, style, size)
     pdf.set_font = _smart_font
     pdf.set_auto_page_break(auto=True, margin=15)
+    _render_branded_cover_page(pdf, packet)
     pdf.add_page()
 
     muhurta_data = (packet.get("plugins") or {}).get("muhurta") or {}
