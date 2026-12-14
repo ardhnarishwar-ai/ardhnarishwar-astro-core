@@ -424,6 +424,40 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         return _orig_set_font(f_name, style, size)
     pdf.set_font = _smart_font
     pdf.set_auto_page_break(auto=True, margin=15)
+    pdf._has_deva = False
+    globals()["_USE_UNICODE_FONT"] = False
+    if lang == "hi":
+        for deva_path in [
+            "/system/fonts/NotoSansDevanagari-Regular.ttf",
+            "/data/data/com.termux/files/usr/share/fonts/TTF/NotoSansDevanagari-Regular.ttf",
+        ]:
+            if Path(deva_path).exists():
+                try:
+                    pdf.add_font("NotoSansDevanagari", "", deva_path)
+                    pdf.add_font("NotoSansDevanagari", "B", deva_path)
+                    pdf.add_font("NotoSansDevanagari", "I", deva_path)
+                    pdf._has_deva = True
+                    globals()["_USE_UNICODE_FONT"] = True
+                    break
+                except Exception:
+                    pass
+        if pdf._has_deva and hasattr(pdf, "set_fallback_fonts"):
+            for lat_path in [
+                "/system/fonts/DroidSans.ttf",
+                "/system/fonts/NotoSerif-Regular.ttf",
+                "/system/fonts/CutiveMono.ttf",
+                "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",
+            ]:
+                if Path(lat_path).exists():
+                    try:
+                        pdf.add_font("StaticLatin", "", lat_path)
+                        pdf.add_font("StaticLatin", "B", lat_path)
+                        pdf.add_font("StaticLatin", "I", lat_path)
+                        pdf.set_fallback_fonts(["StaticLatin"])
+                        break
+                    except Exception:
+                        pass
+    globals()['_USE_UNICODE_FONT'] = bool(lang == 'hi' and getattr(pdf, '_has_deva', False))
     _render_grand_logo_intro_page(pdf, packet, lang=lang)
     _render_branded_cover_page(pdf, packet, lang=lang)
     pdf.add_page()
