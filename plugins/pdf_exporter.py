@@ -374,6 +374,36 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         f"Balarishta Flags: {', '.join(bal.get('flags') or ['None'])}",
     ]:
         pdf.multi_cell(pdf.epw, 5.5, _safe(line), new_x="LMARGIN", new_y="NEXT")
+    varg = med.get("vargottama") or {}
+    ay_yogas = med.get("aspects_and_yogas") or {}
+    glands = med.get("endocrine_glands") or []
+    dasha_clin = med.get("dasha_clinical") or {}
+    extra_lines = [
+        f"Seasonal Ritu Alert: {prakriti.get('seasonal_alert', 'N/A')}",
+        f"Vargottama Bodies ({varg.get('count', 0)}): {', '.join(varg.get('planets') or ['None'])}",
+    ]
+    if varg.get("diagnostic_masking_note"):
+        extra_lines.append(f"Diagnostic Masking Note: {varg['diagnostic_masking_note']}")
+    if dasha_clin.get("current_mahadasha"):
+        extra_lines.append(f"Active Clinical Dasha: {dasha_clin.get('current_mahadasha', '')} MD / {dasha_clin.get('current_antardasha', '')} AD (Lagnesh: {dasha_clin.get('lagna_lord', '')})")
+    for eline in extra_lines:
+        pdf.multi_cell(pdf.epw, 5.2, _safe(eline), new_x="LMARGIN", new_y="NEXT")
+    c_yogas = ay_yogas.get("clinical_yogas") or []
+    if c_yogas:
+        pdf.ln(1)
+        pdf.set_font("Helvetica", "B", 8.5)
+        pdf.cell(0, 5.2, _safe("Clinical Yogas & Parashari Drishti Findings:"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 8.2)
+        for cy in c_yogas[:4]:
+            pdf.multi_cell(pdf.epw, 4.8, _safe(f"  - {cy.get('name', '')} [{cy.get('mechanism', '')}]: {cy.get('clinical_impact', '')}"), new_x="LMARGIN", new_y="NEXT")
+    if glands:
+        pdf.ln(1)
+        pdf.set_font("Helvetica", "B", 8.5)
+        pdf.cell(0, 5.2, _safe("Endocrine Gland & Organ-House Audit:"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 8.2)
+        for gl in glands[:4]:
+            drivers = ", ".join(gl.get("drivers") or [])
+            pdf.multi_cell(pdf.epw, 4.8, _safe(f"  - {gl.get('gland', '')} ({gl.get('house', '')}H | {gl.get('severity', '')} | Drivers: {drivers}): {gl.get('mechanism', '')}"), new_x="LMARGIN", new_y="NEXT")
 
     pdf.section_title("5. ISHTA & KASHTA PHALA (0-60 SCALE)")
     pdf.set_font("Helvetica", "B", 8)

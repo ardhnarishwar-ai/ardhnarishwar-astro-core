@@ -81,3 +81,12 @@ def tr_dosha(dosha_en: str, lang: str = "en") -> str:
         return dosha_en
     hi = DOSHA_HI.get(dosha_en)
     return f"{hi} ({dosha_en})" if hi else dosha_en
+
+
+CLINICAL_LABELS_HI: Dict[str, str] = {
+    "vargottama": "वर्गोत्तम ग्रह एवं निदान आवरण (Vargottama & Diagnostic Masking)",
+    "clinical_yogas": "प्रमुख चिकित्सा योग एवं नवमांश पुष्टि (Clinical Yogas & D9 Clusters)",
+    "endocrine_audit": "अंतःस्रावी ग्रंथि विश्लेषण (Endocrine Gland Audit)",
+    "ritu_alert": "ऋतु एवं त्रिदोष संवेदनशीलता (Seasonal Ritu Sensitivity)",
+    "dasha_timeline": "दशा चिकित्सा समय-रेखा (Dasha Clinical Timeline)",
+}
