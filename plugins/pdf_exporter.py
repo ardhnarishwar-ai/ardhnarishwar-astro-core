@@ -452,54 +452,10 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
     out_path.parent.mkdir(parents=True, exist_ok=True)
     pdf = AstroPDF(orientation="P", unit="mm", format="A4")
     globals()["_USE_UNICODE_FONT"] = (str(lang).lower() == "hi")
-    pdf._register_unicode_fonts()
     lang = (lang or packet.get("lang") or "en").lower()
-    deva_font_path = _resolve_deva_font() if lang == "hi" else None
-    has_deva = bool(deva_font_path)
-    if has_deva:
-        pdf.add_font("Deva", "", deva_font_path)
-        pdf.add_font("Deva", "B", deva_font_path)
-        pdf.add_font("Deva", "I", deva_font_path)
-
-    _orig_set_font = pdf.set_font
-    def _smart_font(family, style="", size=0, font=None):
-        f_name = family if family else (font or "")
-        if lang == "hi" and has_deva and f_name in ("Helvetica", "Arial", ""):
-            f_name = "Deva"
-        return _orig_set_font(f_name, style, size)
-    pdf.set_font = _smart_font
+    globals()["_USE_UNICODE_FONT"] = (lang == "hi")
+    pdf._register_unicode_fonts()
     pdf.set_auto_page_break(auto=True, margin=15)
-    pdf._has_deva = False
-    globals()["_USE_UNICODE_FONT"] = False
-    if lang == "hi":
-        for deva_path in [
-            "/system/fonts/NotoSansDevanagari-Regular.ttf",
-            "/data/data/com.termux/files/usr/share/fonts/TTF/NotoSansDevanagari-Regular.ttf",
-        ]:
-            if Path(deva_path).exists():
-                try:
-                    pdf.add_font("NotoSansDevanagari", "", deva_path)
-                    pdf.add_font("NotoSansDevanagari", "B", deva_path)
-                    pdf.add_font("NotoSansDevanagari", "I", deva_path)
-                    pdf._has_deva = True
-                    globals()["_USE_UNICODE_FONT"] = True
-                    break
-                except Exception:
-                    pass
-        if pdf._has_deva:
-            dejavu_reg = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf"
-            dejavu_bold = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
-            if not Path(dejavu_reg).exists():
-                dejavu_reg = "/system/fonts/DroidSans.ttf"
-                dejavu_bold = dejavu_reg
-            if not Path(dejavu_bold).exists():
-                dejavu_bold = dejavu_reg
-            pdf.add_font("StaticLatin", "", dejavu_reg)
-            pdf.add_font("StaticLatin", "B", dejavu_bold)
-            pdf.add_font("StaticLatin", "I", dejavu_reg)
-            if hasattr(pdf, "set_fallback_fonts"):
-                pdf.set_fallback_fonts(["NotoSansDevanagari"])
-    globals()['_USE_UNICODE_FONT'] = bool(lang == 'hi' and getattr(pdf, '_has_deva', False))
     _render_grand_logo_intro_page(pdf, packet, lang=lang)
     _render_branded_cover_page(pdf, packet, lang=lang)
     pdf.add_page()
