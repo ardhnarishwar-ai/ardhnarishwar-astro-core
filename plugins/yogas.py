@@ -29,7 +29,13 @@ def _extract_lon(info: Any) -> float | None:
 
 
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
-    positions = packet.get("positions") or packet.get("planets") or {}
+    positions = (
+        packet.get("d1")
+        or packet.get("bodies")
+        or packet.get("positions")
+        or packet.get("planets")
+        or {}
+    )
     longitudes: Dict[str, float] = {}
     speeds: Dict[str, float] = {}
 
@@ -45,10 +51,6 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
             if alias in longitudes:
                 longitudes["Asc"] = longitudes[alias]
                 break
-        if "Asc" not in longitudes:
-            lagna_val = _extract_lon(packet.get("lagna"))
-            if lagna_val is not None:
-                longitudes["Asc"] = lagna_val
 
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
 
