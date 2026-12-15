@@ -97,6 +97,24 @@ def _extract_participants(cond: Dict[str, Any], raaja_pairs: List[List[str]], ra
     return [str(p) for p in parts if p]
 
 
+def _build_d9_synthetic_longitudes(packet: Dict[str, Any], d1_longitudes: Dict[str, float]) -> Dict[str, float]:
+    """Project D9 Rashi placements into 0-360° longitudes so D1 catalog rules can audit Navamsa."""
+    d9 = (packet.get("vargas") or {}).get("D9") or packet.get("D9") or {}
+    d9_longs: Dict[str, float] = {}
+    for body, lon in d1_longitudes.items():
+        lookup_key = "Lagna" if body == "Asc" else body
+        d9_sign = d9.get(lookup_key)
+        if isinstance(d9_sign, int) and 1 <= d9_sign <= 12:
+            # Preserve exact Navamsa arc offset ((lon * 9) % 30) inside the D9 sign
+            offset = (lon * 9.0) % 30.0
+            d9_longs[body] = ((d9_sign - 1) * 30.0) + offset
+        else:
+            d9_longs[body] = (lon * 9.0) % 360.0
+    if "Asc" not in d9_longs and "Lagna" in d9_longs:
+        d9_longs["Asc"] = d9_longs["Lagna"]
+    return d9_longs
+
+
 def _d9_supported_bodies(packet: Dict[str, Any]) -> Set[str]:
     """Identify bodies that are Vargottama or placed in D9 Kendra/Trikona (1,4,5,7,9,10)."""
     d1 = packet.get("D1") or {}
@@ -131,7 +149,8 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
         longitudes["Asc"] = longitudes["Lagna"]
 
     raw_d1 = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
-    raw_d9 = _vt_yogas.evaluate(longitudes, varga=9, speeds=speeds or None)
+    d9_longitudes = _build_d9_synthetic_longitudes(packet, longitudes)
+    raw_d9 = _vt_yogas.evaluate(d9_longitudes, varga=1, speeds=speeds or None)
 
     d9_active_names: Set[str] = {
         str(r.get("name", ""))
