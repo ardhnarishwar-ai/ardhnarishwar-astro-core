@@ -112,7 +112,7 @@ class TestRahuKetuRootBPHS(unittest.TestCase):
                 "Moon": {"sign_num": 4, "degree_in_sign": 10.0, "longitude": 100.0},
                 "Mars": {"sign_num": 5, "degree_in_sign": 10.0, "longitude": 130.0},
                 "Mercury": {"sign_num": 3, "degree_in_sign": 14.0, "longitude": 74.0},
-                "Jupiter": {"sign_num": 9, "degree_in_sign": 10.0, "longitude": 250.0},
+                "Jupiter": {"sign_num": 8, "degree_in_sign": 10.0, "longitude": 220.0},
                 "Venus": {"sign_num": 2, "degree_in_sign": 10.0, "longitude": 40.0},
                 "Saturn": {"sign_num": 12, "degree_in_sign": 10.0, "longitude": 340.0},  # 6th from Rahu (7)
                 "Rahu": {"sign_num": 7, "degree_in_sign": 8.0, "longitude": 188.0},
