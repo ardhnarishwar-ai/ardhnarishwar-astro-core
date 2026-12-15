@@ -1,3 +1,4 @@
+import unicodedata
 from __future__ import annotations
 from plugins.i18n_hi import CLINICAL_LABELS_HI, COVER_HI, SECTION_HEADERS_HI, tr_dosha, tr_planet, tr_sign
 """
@@ -70,7 +71,7 @@ def _safe(text: Any) -> str:
         s = str(text).encode("utf-8", errors="replace").decode("utf-8")
     if globals().get("_USE_UNICODE_FONT"):
         return s
-    return s.encode("latin-1", "replace").decode("latin-1")
+    return (unicodedata.normalize("NFC", s) if globals().get("_USE_UNICODE_FONT") else s.encode("latin-1", "replace").decode("latin-1"))
 
 
 
@@ -86,7 +87,7 @@ def _has_devanagari(text: Any) -> bool:
     return any("ऀ" <= ch <= "ॿ" for ch in s)
 
 def _safe_latin(text: Any) -> str:
-    return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1") if not globals().get("_USE_UNICODE_FONT") else ""
+    return str(text if text is not None else ""(unicodedata.normalize("NFC", )) if globals().get("_USE_UNICODE_FONT") else ).encode("latin-1", "replace").decode("latin-1")) if not globals().get("_USE_UNICODE_FONT") else ""
 
 
 
@@ -116,7 +117,7 @@ class AstroPDF(FPDF):
     def _register_unicode_fonts(self) -> None:
         dejavu_reg = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf"
         dejavu_bold = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
-        noto_deva = "/system/fonts/NotoSansDevanagari-Regular.ttf"
+        noto_deva = "assets/fonts/NotoSansDevanagari-Regular.ttf" if Path("assets/fonts/NotoSansDevanagari-Regular.ttf").exists() else "/system/fonts/NotoSerifDevanagari-Regular.ttf"
         self._has_deva = False
         if Path(dejavu_reg).exists():
             self.add_font("DejaVu", style="", fname=dejavu_reg)
