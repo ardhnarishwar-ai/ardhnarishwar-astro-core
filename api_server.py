@@ -55,67 +55,26 @@ ROOT_DIR = Path(__file__).resolve().parent
 PACKETS_DIR = ROOT_DIR / "packets"
 PACKETS_DIR.mkdir(parents=True, exist_ok=True)
 
-
-
-
-from fastapi.responses import FileResponse as _FileResponse
-from pydantic import BaseModel as _BaseModel
-from plugins.tier2_life_pdf import generate_tier2_life_pdf
-
-
-class _Tier2Request(_BaseModel):
-    name: str = "Client"
-    datetime: str
-    timezone: str = "Asia/Kolkata"
-    latitude: float = 28.6139
-    longitude: float = 77.2090
-    place: str = ""
-    lang: str = "hi"
-    questions: list[str] = []
-    problem_context: str = ""
-
 app = FastAPI(
+    title="Ardhnarishwar-Astromedical-OS API",
+    version="1.5.0",
+    description="Unified Vedic, KP, Jaimini, Tajaka & Astromedical REST Engine",
+)
 
-@app.post("/api/v1/pdf/tier2")
-def create_tier2_life_report(req: _Tier2Request):
-    base_req = ChartRequest(
-        name=req.name,
-        datetime=req.datetime,
-        timezone=req.timezone,
-        latitude=req.latitude,
-        longitude=req.longitude,
-        lang=req.lang,
-        generate_pdf=False,
-    )
-    pkt = create_chart_packet(base_req)
-    pkt.setdefault("meta", {})
-    pkt["meta"]["name"] = req.name
-    pkt["meta"]["datetime"] = req.datetime
-    if req.place:
-        pkt["meta"]["place"] = req.place
-    out_dir = Path("reports/tier2")
-    slug = "".join(ch if ch.isalnum() else "_" for ch in req.name.strip()).strip("_") or "client"
-    pdf_file = generate_tier2_life_pdf(
-        packet=pkt,
-        out_path=out_dir / f"{slug}_tier2_life_decoding.pdf",
-        questions=req.questions,
-        problem_context=req.problem_context,
-    )
-    return {
-        "status": "ok",
-        "report_type": "tier2_overall_life_decoding",
-        "pdf_path": str(pdf_file),
-    }
-
-
-@app.get("/api/v1/pdf/tier2/download")
-def download_tier2_life_report(name: str = "Client"):
-    slug = "".join(ch if ch.isalnum() else "_" for ch in name.strip()).strip("_") or "client"
-    pdf_file = Path("reports/tier2") / f"{slug}_tier2_life_decoding.pdf"
-    if not pdf_file.exists():
-        return {"status": "not_found", "detail": "Generate Tier 2 PDF via POST /api/v1/pdf/tier2 first."}
-    return _FileResponse(path=str(pdf_file), media_type="application/pdf", filename=pdf_file.name)
-
+HOUSE_MODULES = [
+    ("H1", first_house_bphs),
+    ("H2", second_house_bphs),
+    ("H3", third_house_bphs),
+    ("H4", fourth_house_bphs),
+    ("H5", fifth_house_bphs),
+    ("H6", sixth_house_bphs),
+    ("H7", seventh_house_bphs),
+    ("H8", eighth_house_bphs),
+    ("H9", ninth_house_bphs),
+    ("H10", tenth_house_bphs),
+    ("H11", eleventh_house_bphs),
+    ("H12", twelfth_house_bphs),
+]
 
 
 class ChartRequest(BaseModel):
@@ -245,6 +204,68 @@ def download_pdf(slug: str) -> FileResponse:
     if not pdf_path.exists():
         raise HTTPException(status_code=404, detail="PDF report not found. Generate with generate_pdf=true first.")
     return FileResponse(path=str(pdf_path), media_type="application/pdf", filename=pdf_path.name)
+
+
+
+
+# --- Tier 2: Overall Life Decoding PDF Routes ---
+from pathlib import Path as _T2Path
+from fastapi.responses import FileResponse as _T2FileResponse
+from pydantic import BaseModel as _T2BaseModel
+from plugins.tier2_life_pdf import generate_tier2_life_pdf
+
+
+class _Tier2Request(_T2BaseModel):
+    name: str = "Client"
+    datetime: str
+    timezone: str = "Asia/Kolkata"
+    latitude: float = 28.6139
+    longitude: float = 77.2090
+    place: str = ""
+    lang: str = "hi"
+    questions: list[str] = []
+    problem_context: str = ""
+
+
+@app.post("/api/v1/pdf/tier2")
+def create_tier2_life_report(req: _Tier2Request):
+    base_req = ChartRequest(
+        name=req.name,
+        datetime=req.datetime,
+        timezone=req.timezone,
+        latitude=req.latitude,
+        longitude=req.longitude,
+        lang=req.lang,
+        generate_pdf=False,
+    )
+    pkt = create_chart_packet(base_req)
+    pkt.setdefault("meta", {})
+    pkt["meta"]["name"] = req.name
+    pkt["meta"]["datetime"] = req.datetime
+    if req.place:
+        pkt["meta"]["place"] = req.place
+    out_dir = _T2Path("reports/tier2")
+    slug = "".join(ch if ch.isalnum() else "_" for ch in req.name.strip()).strip("_") or "client"
+    pdf_file = generate_tier2_life_pdf(
+        packet=pkt,
+        out_path=out_dir / f"{slug}_tier2_life_decoding.pdf",
+        questions=req.questions,
+        problem_context=req.problem_context,
+    )
+    return {
+        "status": "ok",
+        "report_type": "tier2_overall_life_decoding",
+        "pdf_path": str(pdf_file),
+    }
+
+
+@app.get("/api/v1/pdf/tier2/download")
+def download_tier2_life_report(name: str = "Client"):
+    slug = "".join(ch if ch.isalnum() else "_" for ch in name.strip()).strip("_") or "client"
+    pdf_file = _T2Path("reports/tier2") / f"{slug}_tier2_life_decoding.pdf"
+    if not pdf_file.exists():
+        return {"status": "not_found", "detail": "Generate Tier 2 PDF via POST /api/v1/pdf/tier2 first."}
+    return _T2FileResponse(path=str(pdf_file), media_type="application/pdf", filename=pdf_file.name)
 
 
 if __name__ == "__main__":

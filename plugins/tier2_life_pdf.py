@@ -46,7 +46,6 @@ class _Tier2PDF(FPDF):
         self.client_name = client_name
         self.brand_title = brand_title
         self.set_auto_page_break(auto=True, margin=14)
-        self.epw = self.w - self.l_margin - self.r_margin
 
     def header(self) -> None:
         self.set_font("Helvetica", "B", 8.5)
