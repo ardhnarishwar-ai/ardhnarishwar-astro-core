@@ -877,34 +877,24 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
             if lang == "hi"
             else "12. CLASSICAL NATAL YOGAS & RAAJA YOGAS (170 RULES AUDITED)"
         )
-        _section_header(pdf, y_title)
-        pdf.set_font("Helvetica", "", 8.5)
+        pdf.section_title(y_title)
+        pdf.set_font("Helvetica", "B", 8.5)
         rp = yogas_data.get("raaja_pairs") or []
         rp_str = ", ".join(["-".join(pair) for pair in rp]) if rp else "None"
         summary_line = (
             f"Rules Audited: {yogas_data.get('rules_checked', 170)} | "
-            f"Active Yogas Found: {yogas_data.get('active_count', 0)} | "
+            f"Active Yogas: {yogas_data.get('active_count', 0)} | "
             f"Raaja Yoga Pairs: {rp_str}"
         )
-        pdf.multi_cell(pdf.epw, 5.0, _safe(summary_line), new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(pdf.epw, 5.2, _safe(summary_line), new_x="LMARGIN", new_y="NEXT")
         active_list = yogas_data.get("active_yogas") or []
         if active_list:
-            y_rows = []
-            for y_item in active_list[:18]:
+            pdf.set_font("Helvetica", "", 8.0)
+            for y_item in active_list[:20]:
                 parts = ", ".join(y_item.get("participants") or []) or "-"
                 ref = f"Ref p.{y_item['pdf_page']}" if y_item.get("pdf_page") else "-"
-                y_rows.append([
-                    str(y_item.get("name", "")),
-                    str(y_item.get("category", "")).title(),
-                    parts,
-                    ref,
-                ])
-            _render_table(
-                pdf,
-                headers=["Yoga Name", "Category", "Participants", "Classical Ref"],
-                rows=y_rows,
-                col_widths=[56, 36, 62, 26],
-            )
+                line = f"* {y_item.get('name', '')} [{str(y_item.get('category', '')).title()}] | Planets: {parts} ({ref})"
+                pdf.multi_cell(pdf.epw, 4.6, _safe(line), new_x="LMARGIN", new_y="NEXT")
 
     pdf.output(str(out_path))
     return out_path
