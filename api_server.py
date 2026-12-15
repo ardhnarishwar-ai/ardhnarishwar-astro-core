@@ -45,6 +45,7 @@ from plugins import (
     svg_renderer,
     transit_gochara,
     varshaphal,
+    yogas,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -141,6 +142,7 @@ def create_chart_packet(req: ChartRequest) -> Dict[str, Any]:
         packet["plugins"]["svg"] = svg_renderer.run(packet)
         packet["plugins"]["gochara"] = transit_gochara.run(packet)
         packet["plugins"]["jaimini_extended"] = jaimini_extended.run(packet)
+        packet["plugins"]["yogas"] = yogas.run(packet)
 
         if req.prashna_house is not None:
             packet["extra"]["prashna_query"] = {
