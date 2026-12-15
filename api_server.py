@@ -55,7 +55,9 @@ ROOT_DIR = Path(__file__).resolve().parent
 PACKETS_DIR = ROOT_DIR / "packets"
 PACKETS_DIR.mkdir(parents=True, exist_ok=True)
 
-from typing import Optional as _Optional
+
+
+
 from fastapi.responses import FileResponse as _FileResponse
 from pydantic import BaseModel as _BaseModel
 from plugins.tier2_life_pdf import generate_tier2_life_pdf
@@ -71,7 +73,6 @@ class _Tier2Request(_BaseModel):
     lang: str = "hi"
     questions: list[str] = []
     problem_context: str = ""
-
 
 app = FastAPI(
 
@@ -115,25 +116,6 @@ def download_tier2_life_report(name: str = "Client"):
         return {"status": "not_found", "detail": "Generate Tier 2 PDF via POST /api/v1/pdf/tier2 first."}
     return _FileResponse(path=str(pdf_file), media_type="application/pdf", filename=pdf_file.name)
 
-    title="Ardhnarishwar-Astromedical-OS API",
-    version="1.5.0",
-    description="Unified Vedic, KP, Jaimini, Tajaka & Astromedical REST Engine",
-)
-
-HOUSE_MODULES = [
-    ("H1", first_house_bphs),
-    ("H2", second_house_bphs),
-    ("H3", third_house_bphs),
-    ("H4", fourth_house_bphs),
-    ("H5", fifth_house_bphs),
-    ("H6", sixth_house_bphs),
-    ("H7", seventh_house_bphs),
-    ("H8", eighth_house_bphs),
-    ("H9", ninth_house_bphs),
-    ("H10", tenth_house_bphs),
-    ("H11", eleventh_house_bphs),
-    ("H12", twelfth_house_bphs),
-]
 
 
 class ChartRequest(BaseModel):
