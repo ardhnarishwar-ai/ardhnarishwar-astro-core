@@ -981,6 +981,78 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
                     new_y="NEXT",
                 )
 
+    vy_data = (packet.get("plugins") or {}).get("twelfth_house") or {}
+    if vy_data.get("status") == "ok":
+        if pdf.get_y() > 205:
+            pdf.add_page()
+        else:
+            pdf.ln(4)
+        v_title = (
+            "14. बृहत् पाराशर होरा शास्त्र व्यय, विदेश एवं मोक्ष विश्लेषण (BPHS VOL 1-2 12TH HOUSE)"
+            if lang == "hi"
+            else "14. BPHS VOL 1-2 MACRO 12TH HOUSE (VYAYA / FOREIGN / MOKSHA — 25 RULES)"
+        )
+        pdf.section_title(v_title)
+        vsum = vy_data.get("summary") or {}
+        m1 = vy_data.get("module_1_d1_vyaya") or {}
+        m2 = vy_data.get("module_2_vargas_d9_d12") or {}
+        m3 = vy_data.get("module_3_padas_al_a12") or {}
+        m4 = vy_data.get("module_4_timing") or {}
+        m5 = vy_data.get("module_5_yogas_bhanga") or {}
+        m6 = vy_data.get("module_6_av_gochara") or {}
+
+        pdf.set_font("Helvetica", "B", 8.4)
+        pdf.multi_cell(
+            pdf.epw,
+            5.0,
+            _safe(
+                f"Verdict: {vsum.get('macro_verdict', '')} | "
+                f"Balance Score: {vsum.get('vyaya_balance_score', 0)}/100 | "
+                f"Outflow: {vsum.get('expenditure_profile', '')} | "
+                f"VRY: {vsum.get('vipareeta_raja_yoga', '')}"
+            ),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        pdf.set_font("Helvetica", "", 8.0)
+        d1_12l_d9 = m2.get("d1_12l_in_d9") or {}
+        d12_info = m2.get("d12_dwadasamsa_karmic_debt") or {}
+        chara = m4.get("chara_dasha_triggers") or {}
+        lines = [
+            f"D1 12th House ({m1.get('twelfth_house_sign', '')}): Lord {m1.get('twelfth_lord', '')} in {m1.get('twelfth_lord_house', '')}H ({m1.get('twelfth_lord_dignity', '')}) | Occupants: {', '.join(m1.get('twelfth_house_occupants') or ['None'])}",
+            f"12L Phala (Ch.24): {m1.get('twelfth_lord_phala', '')}",
+            f"D9 & D12 Synthesis: 12L in D9={d1_12l_d9.get('sign', '')} ({d1_12l_d9.get('dasha_grade', '')}) | Vargottama: {', '.join(m2.get('vargottama_12th_factors') or ['None'])} | D12 12L={d12_info.get('d12_twelfth_lord', '')}",
+            f"Padas (Ch.29-30): AL={m3.get('arudha_lagna_al_sign', '')} | A12/UL={m3.get('vyaya_pada_a12_ul_sign', '')} ({m3.get('a12_house_from_al', '')}H from AL) | 2nd from A12 Protected: {(m3.get('second_from_a12') or {}).get('reserves_protected_by_benefics', False)}",
+            f"Timing Triggers: Vimshottari={', '.join((m4.get('primary_vimshottari_triggers') or [])[:6])} | Chara Videsha={', '.join((chara.get('videsha_bhramana_signs_shloka_59_60') or [])[:5])}",
+            f"Ashtakavarga Balance: {m6.get('sav_balance_verdict', '')} | Venus 12H BAV={m6.get('venus_bav_in_12th') if m6.get('venus_bav_in_12th') is not None else 'N/A'}",
+        ]
+        if m5.get("bhanga_mitigations"):
+            lines.append(f"Bhanga / Protection: {'; '.join(m5['bhanga_mitigations'])}")
+        if m5.get("bphs_shanti_remedies"):
+            lines.append(f"BPHS Shanti Remedies: {'; '.join(m5['bphs_shanti_remedies'])}")
+        for ln in lines:
+            pdf.multi_cell(pdf.epw, 4.5, _safe(f"* {ln}"), new_x="LMARGIN", new_y="NEXT")
+
+        trig = vy_data.get("triggered_rules") or []
+        if trig:
+            pdf.set_font("Helvetica", "B", 8.1)
+            pdf.multi_cell(
+                pdf.epw,
+                4.8,
+                _safe(f"Active BPHS 12th House Rules ({len(trig)}/{vsum.get('rules_audited', 25)} Triggered):"),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
+            pdf.set_font("Helvetica", "", 7.8)
+            for r in trig[:12]:
+                pdf.multi_cell(
+                    pdf.epw,
+                    4.3,
+                    _safe(f"  - [{r['rule_id']}] {r['outcome']} ({r['bphs_ref']}) | {r['evidence']}"),
+                    new_x="LMARGIN",
+                    new_y="NEXT",
+                )
+
     pdf.output(str(out_path))
     return out_path
 
