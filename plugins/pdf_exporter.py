@@ -87,7 +87,8 @@ def _has_devanagari(text: Any) -> bool:
     return any("ऀ" <= ch <= "ॿ" for ch in s)
 
 def _safe_latin(text: Any) -> str:
-    return str(text if text is not None else ""(unicodedata.normalize("NFC", )) if globals().get("_USE_UNICODE_FONT") else ).encode("latin-1", "replace").decode("latin-1")) if not globals().get("_USE_UNICODE_FONT") else ""
+    s = str(text if text is not None else "")
+    return unicodedata.normalize("NFC", s) if globals().get("_USE_UNICODE_FONT") else s.encode("latin-1", "replace").decode("latin-1")
 
 
 
