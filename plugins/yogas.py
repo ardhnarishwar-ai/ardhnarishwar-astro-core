@@ -18,39 +18,19 @@ if str(VENDOR_PATH) not in sys.path:
 from vedic_toolkit import yogas as _vt_yogas  # noqa: E402
 
 
-def _extract_lon(info: Any) -> float | None:
-    if isinstance(info, (int, float)):
-        return float(info)
-    if isinstance(info, dict):
-        for k in ("longitude", "lon", "deg", "degree"):
-            if info.get(k) is not None:
-                return float(info[k])
-    return None
-
-
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
-    positions = (
-        packet.get("d1")
-        or packet.get("bodies")
-        or packet.get("positions")
-        or packet.get("planets")
-        or {}
-    )
+    positions = packet.get("D1") or packet.get("d1") or packet.get("positions") or {}
     longitudes: Dict[str, float] = {}
     speeds: Dict[str, float] = {}
 
     for body, info in positions.items():
-        val = _extract_lon(info)
-        if val is not None:
-            longitudes[body] = val
-            if isinstance(info, dict) and info.get("speed") is not None:
+        if isinstance(info, dict) and info.get("longitude") is not None:
+            longitudes[body] = float(info["longitude"])
+            if info.get("speed") is not None:
                 speeds[body] = float(info["speed"])
 
-    if "Asc" not in longitudes:
-        for alias in ("Lagna", "Ascendant", "asc", "lagna"):
-            if alias in longitudes:
-                longitudes["Asc"] = longitudes[alias]
-                break
+    if "Asc" not in longitudes and "Lagna" in longitudes:
+        longitudes["Asc"] = longitudes["Lagna"]
 
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
 
