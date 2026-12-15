@@ -73,6 +73,8 @@ class _Tier2Request(_BaseModel):
     problem_context: str = ""
 
 
+app = FastAPI(
+
 @app.post("/api/v1/pdf/tier2")
 def create_tier2_life_report(req: _Tier2Request):
     base_req = ChartRequest(
@@ -113,7 +115,6 @@ def download_tier2_life_report(name: str = "Client"):
         return {"status": "not_found", "detail": "Generate Tier 2 PDF via POST /api/v1/pdf/tier2 first."}
     return _FileResponse(path=str(pdf_file), media_type="application/pdf", filename=pdf_file.name)
 
-app = FastAPI(
     title="Ardhnarishwar-Astromedical-OS API",
     version="1.5.0",
     description="Unified Vedic, KP, Jaimini, Tajaka & Astromedical REST Engine",
