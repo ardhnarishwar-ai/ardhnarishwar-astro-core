@@ -55,6 +55,64 @@ ROOT_DIR = Path(__file__).resolve().parent
 PACKETS_DIR = ROOT_DIR / "packets"
 PACKETS_DIR.mkdir(parents=True, exist_ok=True)
 
+from typing import Optional as _Optional
+from fastapi.responses import FileResponse as _FileResponse
+from pydantic import BaseModel as _BaseModel
+from plugins.tier2_life_pdf import generate_tier2_life_pdf
+
+
+class _Tier2Request(_BaseModel):
+    name: str = "Client"
+    datetime: str
+    timezone: str = "Asia/Kolkata"
+    latitude: float = 28.6139
+    longitude: float = 77.2090
+    place: str = ""
+    lang: str = "hi"
+    questions: list[str] = []
+    problem_context: str = ""
+
+
+@app.post("/api/v1/pdf/tier2")
+def create_tier2_life_report(req: _Tier2Request):
+    base_req = ChartRequest(
+        name=req.name,
+        datetime=req.datetime,
+        timezone=req.timezone,
+        latitude=req.latitude,
+        longitude=req.longitude,
+        lang=req.lang,
+        generate_pdf=False,
+    )
+    pkt = create_chart_packet(base_req)
+    pkt.setdefault("meta", {})
+    pkt["meta"]["name"] = req.name
+    pkt["meta"]["datetime"] = req.datetime
+    if req.place:
+        pkt["meta"]["place"] = req.place
+    out_dir = Path("reports/tier2")
+    slug = "".join(ch if ch.isalnum() else "_" for ch in req.name.strip()).strip("_") or "client"
+    pdf_file = generate_tier2_life_pdf(
+        packet=pkt,
+        out_path=out_dir / f"{slug}_tier2_life_decoding.pdf",
+        questions=req.questions,
+        problem_context=req.problem_context,
+    )
+    return {
+        "status": "ok",
+        "report_type": "tier2_overall_life_decoding",
+        "pdf_path": str(pdf_file),
+    }
+
+
+@app.get("/api/v1/pdf/tier2/download")
+def download_tier2_life_report(name: str = "Client"):
+    slug = "".join(ch if ch.isalnum() else "_" for ch in name.strip()).strip("_") or "client"
+    pdf_file = Path("reports/tier2") / f"{slug}_tier2_life_decoding.pdf"
+    if not pdf_file.exists():
+        return {"status": "not_found", "detail": "Generate Tier 2 PDF via POST /api/v1/pdf/tier2 first."}
+    return _FileResponse(path=str(pdf_file), media_type="application/pdf", filename=pdf_file.name)
+
 app = FastAPI(
     title="Ardhnarishwar-Astromedical-OS API",
     version="1.5.0",
