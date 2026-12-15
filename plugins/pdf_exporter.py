@@ -913,6 +913,74 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
                 new_y="NEXT",
             )
 
+    mp_data = (packet.get("plugins") or {}).get("marriage_predictor") or {}
+    if mp_data.get("status") == "ok":
+        if pdf.get_y() > 205:
+            pdf.add_page()
+        else:
+            pdf.ln(4)
+        m_title = (
+            "13. बृहत् पाराशर होरा शास्त्र विवाह एवं कलत्र विश्लेषण (BPHS VOL 1-2 MARRIAGE)"
+            if lang == "hi"
+            else "13. BPHS VOL 1-2 MACRO MARRIAGE & KALATRA ANALYSIS (25 RULES)"
+        )
+        pdf.section_title(m_title)
+        msum = mp_data.get("summary") or {}
+        m1 = mp_data.get("module_1_d1_kalatra") or {}
+        m2 = mp_data.get("module_2_d9_navamsa") or {}
+        m3 = mp_data.get("module_3_upapada") or {}
+        m4 = mp_data.get("module_4_timing") or {}
+        m5 = mp_data.get("module_5_yogas_kuja") or {}
+        m6 = mp_data.get("module_6_av_gochara") or {}
+
+        pdf.set_font("Helvetica", "B", 8.4)
+        pdf.multi_cell(
+            pdf.epw,
+            5.0,
+            _safe(
+                f"Verdict: {msum.get('marriage_promise', '')} | "
+                f"Stability Score: {msum.get('marital_stability_score', 0)}/100 | "
+                f"Timing: {msum.get('timing_tendency', '')} | "
+                f"Kuja Dosha: {msum.get('kuja_dosha_verdict', '')}"
+            ),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        pdf.set_font("Helvetica", "", 8.0)
+        lines = [
+            f"D1 7th House ({m1.get('seventh_house_sign', '')}): Lord {m1.get('seventh_lord', '')} in {m1.get('seventh_lord_house', '')}H ({m1.get('seventh_lord_dignity', '')}) | Venus in {(m1.get('kalatrakaraka_venus') or {}).get('house', '')}H ({(m1.get('kalatrakaraka_venus') or {}).get('dignity', '')})",
+            f"7L Phala (Ch.24): {m1.get('seventh_lord_phala', '')}",
+            f"D9 Navamsa: Lagna={m2.get('d9_lagna_sign', '')}, 7H={m2.get('d9_seventh_sign', '')} (Lord {m2.get('d9_seventh_lord', '')}) | Vargottama: {', '.join(m2.get('vargottama_factors') or ['None'])}",
+            f"Upapada (UL): {m3.get('upapada_lagna_sign', '')} (Lord {m3.get('upapada_lord', '')}) | Darapada (A7): {m3.get('darapada_a7_sign', '')} | 2nd from UL Separation Risk: {(m3.get('second_from_ul') or {}).get('separation_risk_active', False)}",
+            f"Timing Triggers: Vimshottari={', '.join(m4.get('primary_vimshottari_triggers') or [])} | Chara={', '.join((m4.get('chara_dasha_vivaha_signs') or [])[:5])} | Kalachakra={', '.join(m4.get('kalachakra_vivaha_signs') or [])}",
+            f"Ashtakavarga & Saham: 7H SAV={m6.get('sav_7th_house', 0)} ({m6.get('sav_7th_verdict', '')}) | Vivaha Saham={(m6.get('vivaha_saham') or {}).get('sign', '')}",
+        ]
+        kd = m5.get("kuja_dosha") or {}
+        if kd.get("bhanga_reasons"):
+            lines.append(f"Kuja Bhanga (Ch.83): {'; '.join(kd['bhanga_reasons'])}")
+        for ln in lines:
+            pdf.multi_cell(pdf.epw, 4.5, _safe(f"* {ln}"), new_x="LMARGIN", new_y="NEXT")
+
+        trig = mp_data.get("triggered_rules") or []
+        if trig:
+            pdf.set_font("Helvetica", "B", 8.1)
+            pdf.multi_cell(
+                pdf.epw,
+                4.8,
+                _safe(f"Active BPHS Marriage Rules ({len(trig)}/{msum.get('rules_audited', 25)} Triggered):"),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
+            pdf.set_font("Helvetica", "", 7.8)
+            for r in trig[:12]:
+                pdf.multi_cell(
+                    pdf.epw,
+                    4.3,
+                    _safe(f"  - [{r['rule_id']}] {r['outcome']} ({r['bphs_ref']}) | {r['evidence']}"),
+                    new_x="LMARGIN",
+                    new_y="NEXT",
+                )
+
     pdf.output(str(out_path))
     return out_path
 
