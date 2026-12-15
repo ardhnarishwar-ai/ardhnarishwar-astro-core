@@ -18,25 +18,37 @@ if str(VENDOR_PATH) not in sys.path:
 from vedic_toolkit import yogas as _vt_yogas  # noqa: E402
 
 
+def _extract_lon(info: Any) -> float | None:
+    if isinstance(info, (int, float)):
+        return float(info)
+    if isinstance(info, dict):
+        for k in ("longitude", "lon", "deg", "degree"):
+            if info.get(k) is not None:
+                return float(info[k])
+    return None
+
+
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
-    positions = packet.get("positions") or {}
+    positions = packet.get("positions") or packet.get("planets") or {}
     longitudes: Dict[str, float] = {}
     speeds: Dict[str, float] = {}
 
     for body, info in positions.items():
-        if isinstance(info, dict) and "longitude" in info:
-            longitudes[body] = float(info["longitude"])
-            if "speed" in info and info["speed"] is not None:
+        val = _extract_lon(info)
+        if val is not None:
+            longitudes[body] = val
+            if isinstance(info, dict) and info.get("speed") is not None:
                 speeds[body] = float(info["speed"])
 
     if "Asc" not in longitudes:
-        lagna = packet.get("lagna") or {}
-        if isinstance(lagna, dict) and "longitude" in lagna:
-            longitudes["Asc"] = float(lagna["longitude"])
-        elif "Lagna" in longitudes:
-            longitudes["Asc"] = longitudes["Lagna"]
-        elif "Ascendant" in longitudes:
-            longitudes["Asc"] = longitudes["Ascendant"]
+        for alias in ("Lagna", "Ascendant", "asc", "lagna"):
+            if alias in longitudes:
+                longitudes["Asc"] = longitudes[alias]
+                break
+        if "Asc" not in longitudes:
+            lagna_val = _extract_lon(packet.get("lagna"))
+            if lagna_val is not None:
+                longitudes["Asc"] = lagna_val
 
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
 
