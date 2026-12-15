@@ -62,10 +62,16 @@ def _resolve_deva_font() -> str | None:
 _USE_UNICODE_FONT = False
 
 def _safe(text: Any) -> str:
-    s = str(text or "")
-    if _USE_UNICODE_FONT:
+    if text is None:
+        return ""
+    if isinstance(text, bytes):
+        s = text.decode("utf-8", errors="replace")
+    else:
+        s = str(text).encode("utf-8", errors="replace").decode("utf-8")
+    if globals().get("_USE_UNICODE_FONT"):
         return s
-    return s if globals().get("_USE_UNICODE_FONT") else s.encode("latin-1", "replace").decode("latin-1")
+    return s.encode("latin-1", "replace").decode("latin-1")
+
 
 
     if lang == "hi" and has_deva:
@@ -102,6 +108,36 @@ def _resolve_logo_path() -> str | None:
 
 
 class AstroPDF(FPDF):
+    def set_font(self, family: str = "", style: str = "", size: float = 0) -> None:
+        if globals().get("_USE_UNICODE_FONT") and family in ("Helvetica", "Arial", "Times", "StaticLatin"):
+            family = "DejaVu"
+        super().set_font(family, style=style, size=size)
+
+    def _register_unicode_fonts(self) -> None:
+        dejavu_reg = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf"
+        dejavu_bold = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+        noto_deva = "/system/fonts/NotoSansDevanagari-Regular.ttf"
+        self._has_deva = False
+        if Path(dejavu_reg).exists():
+            self.add_font("DejaVu", style="", fname=dejavu_reg)
+            self.add_font("DejaVu", style="B", fname=dejavu_bold if Path(dejavu_bold).exists() else dejavu_reg)
+            self.add_font("DejaVu", style="I", fname=dejavu_reg)
+        if Path(noto_deva).exists():
+            self.add_font("NotoDevanagari", style="", fname=noto_deva)
+            self.add_font("NotoDevanagari", style="B", fname=noto_deva)
+            self.add_font("NotoDevanagari", style="I", fname=noto_deva)
+            self._has_deva = True
+            if hasattr(self, "set_fallback_fonts"):
+                try:
+                    self.set_fallback_fonts(["NotoDevanagari"], exact_match=False)
+                except TypeError:
+                    self.set_fallback_fonts(["NotoDevanagari"])
+        if hasattr(self, "set_text_shaping"):
+            try:
+                self.set_text_shaping(use_shaping_engine=True)
+            except Exception:
+                pass
+
     def header(self) -> None:
         self.set_font("Helvetica", "B", 11)
         self.set_text_color(120, 53, 15)
@@ -396,6 +432,8 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
     out_path = Path(output_path).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     pdf = AstroPDF(orientation="P", unit="mm", format="A4")
+    globals()["_USE_UNICODE_FONT"] = (lang == "hi")
+    pdf._register_unicode_fonts()
     lang = (lang or packet.get("lang") or "en").lower()
     deva_font_path = _resolve_deva_font() if lang == "hi" else None
     has_deva = bool(deva_font_path)
