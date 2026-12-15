@@ -873,33 +873,45 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
         else:
             pdf.ln(4)
         y_title = (
-            "12. शास्त्रीय राजयोग एवं प्रमुख योग विश्लेषण (CLASSICAL YOGAS & EFFECTS)"
+            "12. नवमांश-प्रमाणित शास्त्रीय राजयोग (D1 + D9 FRUCTIFYING YOGAS)"
             if lang == "hi"
-            else "12. CLASSICAL NATAL YOGAS & RAAJA YOGAS (170 RULES AUDITED)"
+            else "12. NAVAMSA-VERIFIED CLASSICAL & RAAJA YOGAS (D1 + D9 FILTER)"
         )
         pdf.section_title(y_title)
-        pdf.set_font("Helvetica", "B", 8.5)
-        rp = yogas_data.get("raaja_pairs") or []
+        pdf.set_font("Helvetica", "B", 8.4)
+        d1_cnt = yogas_data.get("d1_active_count", yogas_data.get("active_count", 0))
+        d9_cnt = yogas_data.get("active_count", 0)
+        rp = yogas_data.get("confirmed_raaja_pairs") or yogas_data.get("raaja_pairs") or []
         rp_str = ", ".join(["-".join(pair) for pair in rp]) if rp else "None"
         summary_line = (
             f"Rules Audited: {yogas_data.get('rules_checked', 170)} | "
-            f"Active Yogas: {yogas_data.get('active_count', 0)} | "
+            f"D1 Active: {d1_cnt} -> D9 Fructifying: {d9_cnt} | "
             f"Raaja Yoga Pairs: {rp_str}"
         )
         pdf.multi_cell(pdf.epw, 5.2, _safe(summary_line), new_x="LMARGIN", new_y="NEXT")
         active_list = yogas_data.get("active_yogas") or []
         if active_list:
-            for y_item in active_list[:18]:
+            for y_item in active_list[:16]:
                 parts = ", ".join(y_item.get("participants") or [])
                 parts_tag = f" | Planets: {parts}" if parts else ""
-                ref = f" (BPHS/Ref p.{y_item['pdf_page']})" if y_item.get("pdf_page") else ""
-                pdf.set_font("Helvetica", "B", 8.2)
-                header_line = f"* {y_item.get('name', '')} [{y_item.get('category', '')}]{parts_tag}{ref}"
+                d9_tag = f" | {y_item.get('d9_status', 'D9 Verified')}"
+                ref = f" (Ref p.{y_item['pdf_page']})" if y_item.get("pdf_page") else ""
+                pdf.set_font("Helvetica", "B", 8.1)
+                header_line = f"* {y_item.get('name', '')} [{y_item.get('category', '')}]{d9_tag}{parts_tag}{ref}"
                 pdf.multi_cell(pdf.epw, 4.6, _safe(header_line), new_x="LMARGIN", new_y="NEXT")
                 meaning = y_item.get("meaning") or ""
                 if meaning:
                     pdf.set_font("Helvetica", "", 7.9)
                     pdf.multi_cell(pdf.epw, 4.3, _safe(f"   Effect: {meaning}"), new_x="LMARGIN", new_y="NEXT")
+        else:
+            pdf.set_font("Helvetica", "", 8.2)
+            pdf.multi_cell(
+                pdf.epw,
+                5.0,
+                _safe("No D1 yogas achieved direct Navamsa (D9) repetition or Kendra/Trikona D9 confirmation."),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
 
     pdf.output(str(out_path))
     return out_path

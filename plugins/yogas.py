@@ -2,7 +2,7 @@
 """
 plugins/yogas.py
 Evaluates 170 classical Parashari/Jaimini Natal Yogas & Raaja Yoga pairs
-from vendors/vedic-astrology-toolkit with human-readable titles and classical effects.
+across both D1 (Rashi) and D9 (Navamsa) to filter truly fructifying yogas.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set
 
 VENDOR_PATH = Path(__file__).resolve().parent.parent / "vendors" / "vedic-astrology-toolkit"
 if str(VENDOR_PATH) not in sys.path:
@@ -97,6 +97,25 @@ def _extract_participants(cond: Dict[str, Any], raaja_pairs: List[List[str]], ra
     return [str(p) for p in parts if p]
 
 
+def _d9_supported_bodies(packet: Dict[str, Any]) -> Set[str]:
+    """Identify bodies that are Vargottama or placed in D9 Kendra/Trikona (1,4,5,7,9,10)."""
+    d1 = packet.get("D1") or {}
+    d9 = (packet.get("vargas") or {}).get("D9") or packet.get("D9") or {}
+    d9_lagna_sign = d9.get("Lagna") or d9.get("Asc")
+    supported: Set[str] = set()
+    for body, d9_sign in d9.items():
+        if body in ("Lagna", "Asc") or not isinstance(d9_sign, int):
+            continue
+        d1_sign = (d1.get(body) or {}).get("sign_num")
+        if d1_sign and d1_sign == d9_sign:
+            supported.add(body)
+        if isinstance(d9_lagna_sign, int) and 1 <= d9_lagna_sign <= 12:
+            d9_house = ((d9_sign - d9_lagna_sign) % 12) + 1
+            if d9_house in (1, 4, 5, 7, 9, 10):
+                supported.add(body)
+    return supported
+
+
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
     positions = packet.get("D1") or packet.get("d1") or packet.get("positions") or {}
     longitudes: Dict[str, float] = {}
@@ -111,33 +130,73 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
     if "Asc" not in longitudes and "Lagna" in longitudes:
         longitudes["Asc"] = longitudes["Lagna"]
 
-    raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
-    raaja_pairs = raw.get("raaja_pairs") or []
+    raw_d1 = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
+    raw_d9 = _vt_yogas.evaluate(longitudes, varga=9, speeds=speeds or None)
 
-    active_yogas: List[Dict[str, Any]] = []
-    for rule in raw.get("rules") or []:
+    d9_active_names: Set[str] = {
+        str(r.get("name", ""))
+        for r in (raw_d9.get("rules") or [])
+        if r.get("status") == "conditions_met"
+    }
+    d1_raaja = raw_d1.get("raaja_pairs") or []
+    d9_raaja_set = {tuple(sorted(pair)) for pair in (raw_d9.get("raaja_pairs") or [])}
+    confirmed_raaja_pairs = [
+        pair for pair in d1_raaja if tuple(sorted(pair)) in d9_raaja_set
+    ]
+    d9_strong_bodies = _d9_supported_bodies(packet)
+
+    all_d1_yogas: List[Dict[str, Any]] = []
+    fructifying_yogas: List[Dict[str, Any]] = []
+
+    for rule in raw_d1.get("rules") or []:
         if rule.get("status") == "conditions_met":
             raw_name = str(rule.get("name", ""))
             cat = str(rule.get("category", ""))
             cond = rule.get("conditions") or {}
-            active_yogas.append(
-                {
-                    "raw_name": raw_name,
-                    "name": _format_yoga_title(raw_name),
-                    "category": cat.replace("_", " ").title(),
-                    "pdf_page": rule.get("pdf_page"),
-                    "participants": _extract_participants(cond, raaja_pairs, raw_name),
-                    "meaning": _describe_yoga(raw_name, cat),
-                }
-            )
+            parts = _extract_participants(cond, d1_raaja, raw_name)
 
-    nature = raw.get("nature") or {}
+            exact_d9 = raw_name in d9_active_names
+            if not exact_d9 and "raaja" in raw_name.lower() and confirmed_raaja_pairs:
+                exact_d9 = True
+            planet_d9_support = bool(parts) and any(p in d9_strong_bodies for p in parts)
+
+            if exact_d9:
+                d9_status = "D1 + D9 Exact Match"
+                fructifies = True
+            elif planet_d9_support:
+                d9_status = "D9 Kendra/Trikona Supported"
+                fructifies = True
+            else:
+                d9_status = "D1 Only (Weak in D9)"
+                fructifies = False
+
+            entry = {
+                "raw_name": raw_name,
+                "name": _format_yoga_title(raw_name),
+                "category": cat.replace("_", " ").title(),
+                "pdf_page": rule.get("pdf_page"),
+                "participants": parts,
+                "meaning": _describe_yoga(raw_name, cat),
+                "d9_confirmed": exact_d9,
+                "fructifies": fructifies,
+                "d9_status": d9_status,
+            }
+            all_d1_yogas.append(entry)
+            if fructifies:
+                fructifying_yogas.append(entry)
+
+    fructifying_yogas.sort(key=lambda x: (not x["d9_confirmed"], x["name"]))
+
+    nature = raw_d1.get("nature") or {}
     return {
         "status": "ok",
-        "rules_checked": int(raw.get("rules_checked", 170)),
-        "active_count": len(active_yogas),
-        "active_yogas": active_yogas,
-        "raaja_pairs": raaja_pairs,
+        "rules_checked": int(raw_d1.get("rules_checked", 170)),
+        "d1_active_count": len(all_d1_yogas),
+        "active_count": len(fructifying_yogas),
+        "active_yogas": fructifying_yogas,
+        "all_d1_yogas": all_d1_yogas,
+        "raaja_pairs": d1_raaja,
+        "confirmed_raaja_pairs": confirmed_raaja_pairs,
         "benefics": nature.get("benefics") or [],
         "malefics": nature.get("malefics") or [],
     }
