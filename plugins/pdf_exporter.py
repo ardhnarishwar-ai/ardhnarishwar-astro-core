@@ -1,5 +1,5 @@
-import unicodedata
 from __future__ import annotations
+import unicodedata
 from plugins.i18n_hi import CLINICAL_LABELS_HI, COVER_HI, SECTION_HEADERS_HI, tr_dosha, tr_planet, tr_sign
 """
 plugins/pdf_exporter.py
