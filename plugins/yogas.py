@@ -29,8 +29,14 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
             if "speed" in info and info["speed"] is not None:
                 speeds[body] = float(info["speed"])
 
-    if "Asc" not in longitudes and "Lagna" in longitudes:
-        longitudes["Asc"] = longitudes["Lagna"]
+    if "Asc" not in longitudes:
+        lagna = packet.get("lagna") or {}
+        if isinstance(lagna, dict) and "longitude" in lagna:
+            longitudes["Asc"] = float(lagna["longitude"])
+        elif "Lagna" in longitudes:
+            longitudes["Asc"] = longitudes["Lagna"]
+        elif "Ascendant" in longitudes:
+            longitudes["Asc"] = longitudes["Ascendant"]
 
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
 
