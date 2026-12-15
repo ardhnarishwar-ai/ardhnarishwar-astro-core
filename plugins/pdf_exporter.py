@@ -852,7 +852,7 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
     pdf.set_font("Helvetica", "", 8.2)
     for h_key in ("H1", "H2", "H4", "H5", "H6", "H7", "H8", "H10", "H12"):
         h_data = bphs_h.get(h_key) or {}
-        if not h_data:
+        if not h_data or not h_data.get("sign"):
             continue
         pdf.set_font("Helvetica", "B", 8.5)
         pdf.cell(
