@@ -1053,6 +1053,80 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
                     new_y="NEXT",
                 )
 
+    rk_data = (packet.get("plugins") or {}).get("rahu_ketu_root") or {}
+    if rk_data.get("status") == "ok":
+        if pdf.get_y() > 200:
+            pdf.add_page()
+        else:
+            pdf.ln(4)
+        rk_title = (
+            "15. राहु-केतु मूल चुंबकीय ऊर्जा एवं समाधान (BPHS VOL 1-2 RAHU-KETU ROOT)"
+            if lang == "hi"
+            else "15. BPHS VOL 1-2 RAHU-KETU MAGNETIC ROOT & HUMAN SOLUTION (25 RULES)"
+        )
+        pdf.section_title(rk_title)
+        rsum = rk_data.get("summary") or {}
+        m1 = rk_data.get("module_1_core_polarity") or {}
+        m2 = rk_data.get("module_2_axis_organ_reactions") or {}
+        m3 = rk_data.get("module_3_vargas_d9_d12") or {}
+        m4 = rk_data.get("module_4_timing_gochara") or {}
+        m5 = rk_data.get("module_5_yogas_shanti") or {}
+        m6 = rk_data.get("module_6_astromedical_human") or {}
+
+        pdf.set_font("Helvetica", "B", 8.4)
+        pdf.multi_cell(
+            pdf.epw,
+            5.0,
+            _safe(
+                f"Verdict: {rsum.get('macro_verdict', '')} | "
+                f"Alignment Score: {rsum.get('nodal_alignment_score', 0)}/100 | "
+                f"Rahu: {rsum.get('rahu_position', '')} | Ketu: {rsum.get('ketu_position', '')}"
+            ),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        pdf.set_font("Helvetica", "", 8.0)
+        lines = [
+            f"Human Root Synthesis: {m6.get('human_narrative', '')}",
+            f"Axis Polarity: {m2.get('rahu_pole_expression', '')} || {m2.get('ketu_pole_expression', '')}",
+            f"D9 & D12 Audit: D9 Rahu={m3.get('d9_rahu_sign', '')} ({m3.get('d9_rahu_dignity', '')}) | Vargottama={m3.get('vargottama_nodal_axis', False)} | {m3.get('d12_lineage_note', '')}",
+            f"Guru-Chandala Nuance: {m5.get('guru_chandala_nuanced_verdict', '')} | Chara Pilgrimage Rashi (Ch.52.64): {(m4.get('chara_dasha_nodal_windows') or {}).get('punyatirthatanam_rashi_ch52_64', '')}",
+            f"External Noise Filter: {m6.get('external_noise_filter', '')}",
+        ]
+        org_map = m2.get("magnetic_organ_reaction_map") or []
+        if org_map:
+            org_str = "; ".join(
+                f"{o['planet']} ({o['organ_system']} -> {o['magnetic_pole']})" for o in org_map[:4]
+            )
+            lines.append(f"Magnetic Organ Reactions: {org_str}")
+        if m5.get("structural_mitigations"):
+            lines.append(f"BPHS Mitigations: {'; '.join(m5['structural_mitigations'][:3])}")
+        shanti = m5.get("bphs_shanti_remedies") or {}
+        if shanti.get("rahu_remedies"):
+            lines.append(f"BPHS Shanti Anchors: {shanti['rahu_remedies'][0]} | {shanti['ketu_remedies'][0]}")
+        for ln in lines:
+            pdf.multi_cell(pdf.epw, 4.5, _safe(f"* {ln}"), new_x="LMARGIN", new_y="NEXT")
+
+        trig = rk_data.get("triggered_rules") or []
+        if trig:
+            pdf.set_font("Helvetica", "B", 8.1)
+            pdf.multi_cell(
+                pdf.epw,
+                4.8,
+                _safe(f"Active BPHS Rahu-Ketu Rules ({len(trig)}/{rsum.get('rules_audited', 25)} Triggered):"),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
+            pdf.set_font("Helvetica", "", 7.8)
+            for r in trig[:12]:
+                pdf.multi_cell(
+                    pdf.epw,
+                    4.3,
+                    _safe(f"  - [{r['rule_id']}] {r['outcome']} ({r['bphs_ref']}) | {r['evidence']}"),
+                    new_x="LMARGIN",
+                    new_y="NEXT",
+                )
+
     pdf.output(str(out_path))
     return out_path
 

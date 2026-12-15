@@ -48,6 +48,7 @@ from plugins import (
     yogas,
     marriage_predictor,
     twelfth_house,
+    rahu_ketu_root,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -147,6 +148,7 @@ def create_chart_packet(req: ChartRequest) -> Dict[str, Any]:
         packet["plugins"]["yogas"] = yogas.run(packet)
         packet["plugins"]["marriage_predictor"] = marriage_predictor.run(packet)
         packet["plugins"]["twelfth_house"] = twelfth_house.run(packet)
+        packet["plugins"]["rahu_ketu_root"] = rahu_ketu_root.run(packet)
 
         if req.prashna_house is not None:
             packet["extra"]["prashna_query"] = {
