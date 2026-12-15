@@ -2,11 +2,12 @@
 """
 plugins/yogas.py
 Evaluates 170 classical Parashari/Jaimini Natal Yogas & Raaja Yoga pairs
-from vendors/vedic-astrology-toolkit using unified chart_packet longitudes.
+from vendors/vedic-astrology-toolkit with human-readable titles and classical effects.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -16,6 +17,84 @@ if str(VENDOR_PATH) not in sys.path:
     sys.path.insert(0, str(VENDOR_PATH))
 
 from vedic_toolkit import yogas as _vt_yogas  # noqa: E402
+
+YOGA_EFFECTS: Dict[str, str] = {
+    "vosi": "Planets in 12th from Sun: sharp intellect, administrative skill, charitable nature, and steady self-reliance.",
+    "vesi": "Planets in 2nd from Sun: balanced speech, truthful conduct, steady wealth accumulation, and practical wisdom.",
+    "ubhayachari": "Planets flanking both 2nd & 12th from Sun: regal poise, strong resilience, and broad support.",
+    "amala": "Natural benefic in 10th from Lagna/Moon: spotless reputation, ethical leadership, lasting honor, and career goodwill.",
+    "gajakesari": "Jupiter in Kendra from Moon: high intelligence, respected public standing, protective grace, and lasting prosperity.",
+    "budhaditya": "Sun-Mercury conjunction: analytical sharpness, articulate communication, and recognition in advisory/intellectual work.",
+    "chandra_mangala": "Moon-Mars association: financial drive, enterprise, and courageous resource generation (requires emotional pacing).",
+    "hamsa": "Pancha Mahapurusha (Jupiter): spiritual wisdom, moral authority, teaching/counseling mastery, and righteous living.",
+    "malavya": "Pancha Mahapurusha (Venus): refined aesthetics, domestic harmony, magnetism, and material comforts.",
+    "ruchaka": "Pancha Mahapurusha (Mars): decisive courage, command over challenges, vitality, and leadership.",
+    "bhadra": "Pancha Mahapurusha (Mercury): sharp business/analytical acumen, eloquence, and strategic adaptability.",
+    "sasa": "Pancha Mahapurusha (Saturn): disciplined endurance, institutional authority, and mass leadership over time.",
+    "daama": "Sankhya Yoga (planets across 6 signs): generous spirit, helpfulness, leadership in community/service, and steady assets.",
+    "pasha": "Sankhya Yoga (planets across 5 signs): strong social/family bonding, resourcefulness, and structured responsibilities.",
+    "kedara": "Sankhya Yoga (planets across 4 signs): grounded stability, productive work ethic, and support to dependents.",
+    "shoola": "Sankhya Yoga (planets across 3 signs): intense focus, competitive grit, and triumph through perseverance.",
+    "yuga": "Sankhya Yoga (planets across 2 signs): dual-focus lifestyle; benefits from conscious balance between duty and detachment.",
+    "gola": "Sankhya Yoga (planets in 1 sign): concentrated karmic focus in one life domain; rewards disciplined specialization.",
+    "basic_raaja": "Kendra-Trikona Lord Combination: rise in status, authority, and timely dharmic support during active Dasha.",
+    "advanced_raaja": "Special Classical Raaja Yoga: elevated leadership, recognition, and fulfillment of major life goals in Dashas.",
+    "dhana": "Classical Wealth Combination: strong capacity for asset building, financial recovery, and sustained abundance.",
+    "vipareeta": "Vipareeta Raaja Yoga (Trik lords in Trik): sudden rise, resilience, and gains emerging after overcoming adversity.",
+    "kemadruma": "Isolated Moon (no flanking planets): periods of inward solitude or self-made struggle; mitigated by Kendra planets.",
+    "shakata": "Moon in 6th/8th from Jupiter: periodic fluctuations in fortune; stabilized through disciplined routines and patience.",
+    "daridra": "Affliction/Trik placement of wealth/fortune lords: requires prudent financial planning, debt control, and Dasha remedies.",
+}
+
+
+def _format_yoga_title(raw_name: str) -> str:
+    clean = raw_name.strip()
+    m_adv = re.match(r"^advanced_raaja_(\d+)$", clean, flags=re.I)
+    if m_adv:
+        return f"Advanced Raaja Yoga (Rule #{int(m_adv.group(1))})"
+    m_dar = re.match(r"^daridra_(\d+)$", clean, flags=re.I)
+    if m_dar:
+        return f"Daridra Yoga (House {int(m_dar.group(1))} Lord)"
+    if clean.lower() == "basic_raaja":
+        return "Basic Raaja Yoga (Kendra-Trikona Link)"
+    return clean.replace("_", " ").title()
+
+
+def _describe_yoga(raw_name: str, category: str) -> str:
+    key = raw_name.strip().lower()
+    if key in YOGA_EFFECTS:
+        return YOGA_EFFECTS[key]
+    for prefix, desc in YOGA_EFFECTS.items():
+        if key.startswith(prefix):
+            return desc
+    cat = (category or "").lower()
+    if "raaja" in cat:
+        return "Classical Raaja Yoga: confers status, authority, and progressive success during connected planetary Dashas."
+    if "dhana" in cat:
+        return "Classical Dhana Yoga: supports wealth generation, financial stability, and resource growth."
+    if "mahapurusha" in cat:
+        return "Pancha Mahapurusha Yoga: strengthens core personality traits, leadership, and enduring accomplishment."
+    if "sankhya" in cat:
+        return "Classical Sankhya Yoga: shapes overall life temperament, social orientation, and resource distribution."
+    if "luminary" in cat or "solar" in cat or "lunar" in cat:
+        return "Solar/Lunar Yoga: influences vitality, mental clarity, public reputation, and emotional resilience."
+    if "daridra" in cat or "arishta" in cat:
+        return "Classical Challenging Yoga: signals financial/health caution during afflicted Dashas; balanced by benefic aspects."
+    return "Classical Parashari Yoga: activates specific house/planetary themes during its governing Dasha-Bhukti."
+
+
+def _extract_participants(cond: Dict[str, Any], raaja_pairs: List[List[str]], raw_name: str) -> List[str]:
+    parts = cond.get("participants") or cond.get("planets") or []
+    if not parts and isinstance(cond.get("pair"), (list, tuple)):
+        parts = list(cond["pair"])
+    if not parts and "raaja" in raw_name.lower() and raaja_pairs:
+        flat: List[str] = []
+        for pair in raaja_pairs:
+            for p in pair:
+                if p not in flat:
+                    flat.append(p)
+        parts = flat
+    return [str(p) for p in parts if p]
 
 
 def run(packet: Dict[str, Any]) -> Dict[str, Any]:
@@ -33,17 +112,22 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
         longitudes["Asc"] = longitudes["Lagna"]
 
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
+    raaja_pairs = raw.get("raaja_pairs") or []
 
     active_yogas: List[Dict[str, Any]] = []
     for rule in raw.get("rules") or []:
         if rule.get("status") == "conditions_met":
+            raw_name = str(rule.get("name", ""))
+            cat = str(rule.get("category", ""))
             cond = rule.get("conditions") or {}
             active_yogas.append(
                 {
-                    "name": rule.get("name", ""),
-                    "category": rule.get("category", ""),
+                    "raw_name": raw_name,
+                    "name": _format_yoga_title(raw_name),
+                    "category": cat.replace("_", " ").title(),
                     "pdf_page": rule.get("pdf_page"),
-                    "participants": cond.get("participants") or [],
+                    "participants": _extract_participants(cond, raaja_pairs, raw_name),
+                    "meaning": _describe_yoga(raw_name, cat),
                 }
             )
 
@@ -53,7 +137,7 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
         "rules_checked": int(raw.get("rules_checked", 170)),
         "active_count": len(active_yogas),
         "active_yogas": active_yogas,
-        "raaja_pairs": raw.get("raaja_pairs") or [],
+        "raaja_pairs": raaja_pairs,
         "benefics": nature.get("benefics") or [],
         "malefics": nature.get("malefics") or [],
     }
