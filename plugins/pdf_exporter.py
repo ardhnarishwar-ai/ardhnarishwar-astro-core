@@ -65,7 +65,7 @@ def _safe(text: Any) -> str:
     s = str(text or "")
     if _USE_UNICODE_FONT:
         return s
-    return s.encode("latin-1", "replace").decode("latin-1")
+    return s if globals().get("_USE_UNICODE_FONT") else s.encode("latin-1", "replace").decode("latin-1")
 
 
     if lang == "hi" and has_deva:
@@ -80,7 +80,7 @@ def _has_devanagari(text: Any) -> bool:
     return any("ऀ" <= ch <= "ॿ" for ch in s)
 
 def _safe_latin(text: Any) -> str:
-    return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1")
+    return str(text if text is not None else "").encode("latin-1", "replace").decode("latin-1") if not globals().get("_USE_UNICODE_FONT") else ""
 
 
 
@@ -132,7 +132,7 @@ def _render_grand_logo_intro_page(pdf: AstroPDF, packet: Dict[str, Any], lang: s
     """Render Page 1 as a full-page grand brand introduction cover with large gold logo."""
     meta = packet.get("birth_meta") or {}
     is_hi = lang == "hi"
-    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
+    font_fam = "StaticLatin" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
     pdf.add_page()
 
     # Pure White Studio Canvas
@@ -229,7 +229,7 @@ def _render_branded_cover_page(pdf: AstroPDF, packet: Dict[str, Any], lang: str 
     if not isinstance(vim, dict):
         vim = dasha if isinstance(dasha, dict) else {}
     is_hi = lang == "hi"
-    font_fam = "NotoSansDevanagari" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
+    font_fam = "StaticLatin" if (is_hi and getattr(pdf, "_has_deva", False)) else "Helvetica"
 
     pdf.add_page()
 
@@ -429,23 +429,19 @@ def generate_pdf_report(packet: Dict[str, Any], output_path: str | Path, lang: s
                     break
                 except Exception:
                     pass
-        if pdf._has_deva and hasattr(pdf, "set_fallback_fonts"):
-            for lat_path in [
-                "/system/fonts/DroidSans.ttf",
-                "/system/fonts/NotoSerif-Regular.ttf",
-                "/system/fonts/CutiveMono.ttf",
-                "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf",
-                "/data/data/com.termux/files/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            ]:
-                if Path(lat_path).exists():
-                    try:
-                        pdf.add_font("StaticLatin", "", lat_path)
-                        pdf.add_font("StaticLatin", "B", lat_path)
-                        pdf.add_font("StaticLatin", "I", lat_path)
-                        pdf.set_fallback_fonts(["StaticLatin"])
-                        break
-                    except Exception:
-                        pass
+        if pdf._has_deva:
+            dejavu_reg = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans.ttf"
+            dejavu_bold = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+            if not Path(dejavu_reg).exists():
+                dejavu_reg = "/system/fonts/DroidSans.ttf"
+                dejavu_bold = dejavu_reg
+            if not Path(dejavu_bold).exists():
+                dejavu_bold = dejavu_reg
+            pdf.add_font("StaticLatin", "", dejavu_reg)
+            pdf.add_font("StaticLatin", "B", dejavu_bold)
+            pdf.add_font("StaticLatin", "I", dejavu_reg)
+            if hasattr(pdf, "set_fallback_fonts"):
+                pdf.set_fallback_fonts(["NotoSansDevanagari"])
     globals()['_USE_UNICODE_FONT'] = bool(lang == 'hi' and getattr(pdf, '_has_deva', False))
     _render_grand_logo_intro_page(pdf, packet, lang=lang)
     _render_branded_cover_page(pdf, packet, lang=lang)
