@@ -29,6 +29,9 @@ def run(packet: Dict[str, Any]) -> Dict[str, Any]:
             if "speed" in info and info["speed"] is not None:
                 speeds[body] = float(info["speed"])
 
+    if "Asc" not in longitudes and "Lagna" in longitudes:
+        longitudes["Asc"] = longitudes["Lagna"]
+
     raw = _vt_yogas.evaluate(longitudes, varga=1, speeds=speeds or None)
 
     active_yogas: List[Dict[str, Any]] = []
